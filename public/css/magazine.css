@@ -91,7 +91,10 @@
 .magazine-article .post-header .post-tags { margin: .75rem 0 0; }
 .magazine-article .post-hero-img { height: clamp(240px, 39vw, 500px); box-shadow: none; margin-bottom: clamp(1.5rem, 4vw, 3rem); }
 .magazine-article .post-hero-img:hover { transform: none; }
-.magazine-article .post-body, .magazine-article .comments-section, .magazine-article .share-row { width: min(100%, 43rem); margin-inline: auto; }
+.magazine-article .post-body, .magazine-article .comments-section, .magazine-article .share-row {
+  width: min(100%, clamp(43rem, 60vw, 54rem));
+  margin-inline: auto;
+}
 .magazine-article .post-body {
   color: var(--magazine-text);
   font: 400 clamp(1.05rem, 2vw, 1.23rem)/1.78 var(--serif);
@@ -108,6 +111,27 @@ html.dark .magazine-article .post-body { color: var(--magazine-text); }
   margin-top: 2rem;
 }
 .magazine-article .sidebar-box { min-width: 0; }
+
+@media (min-width: 1120px) {
+  .magazine-article .post-with-rail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 17.5rem;
+    column-gap: 2.25rem;
+    align-items: start;
+  }
+  .post-with-rail .post-lead { grid-column: 1 / -1; }
+  .post-with-rail .post-reading { min-width: 0; }
+  .post-with-rail .post-body, .post-with-rail .comments-section, .post-with-rail .share-row { width: 100%; }
+  .magazine-article .post-with-rail .post-sidebar {
+    position: sticky;
+    top: 5rem;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 0;
+  }
+  .magazine-article .post-with-rail .related-section .magazine-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 
 @media (max-width: 950px) {
   .magazine .magazine-cards, .magazine-article .related-section .magazine-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }

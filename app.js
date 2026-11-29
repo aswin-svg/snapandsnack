@@ -81,7 +81,7 @@ const galleryWidths = [320, 640, 960];
 const storyWidths = [320, 640, 960, 1440, 1920];
 const imageFilename = /^[^./\\:\x00][^/\\:\x00]*\.(?:jpe?g|png|gif|webp)$/i;
 const storyCoverSizes = '(max-width: 640px) calc(100vw - 2rem), (max-width: 1252px) calc(100vw - 3.5rem), 1196px';
-const articleImageSizes = '(max-width: 720px) calc(100vw - 2rem), 688px';
+const articleImageSizes = '(max-width: 640px) calc(100vw - 2rem), (max-width: 744px) calc(100vw - 3.5rem), (max-width: 1119px) 688px, (max-width: 1252px) calc(100vw - 23.25rem), 880px';
 const topics = [
   { slug: 'travel', name: 'Travel', description: 'Places, journeys, and stories from the road.', cover: '/gallery-uploads/lumbini.jpg' },
   { slug: 'food', name: 'Food', description: 'Memorable meals, street food, and places to eat.', cover: '/uploads/dhal-bhat.jpg' },
