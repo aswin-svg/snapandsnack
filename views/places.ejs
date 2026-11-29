@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>if(localStorage.getItem('darkMode')==='true')document.documentElement.classList.add('dark');</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <% const url = '/places' + (place ? '/' + place.slug : ''); %>
+  <% const title = place?.name || 'Places'; %>
+  <% const description = place?.description || 'Explore the stories, meals, and photographs behind each destination.'; %>
+  <% const cover = place ? destinations[0].image : '/gallery-uploads/rara2.JPG'; %>
+  <title><%= title %> — Snap &amp; Snacks</title>
+  <link rel="canonical" href="<%= siteUrl(url) %>">
+  <meta name="description" content="<%= description %>">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/magazine.css">
+  <link rel="stylesheet" href="/css/places.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body class="magazine">
+  <%- include('partials/nav', place ? { section: 'places' } : { active: 'places' }) %>
+  <main class="magazine-wrap">
+    <% if (place) { %><a href="/places" class="back-link">← All places</a><% } %>
+    <header class="magazine-topic-cover places-cover">
+      <% if (cover) { %><img src="<%= cover %>" alt="" fetchpriority="high"
+        <%- responsiveImageAttributes(cover, storyCoverSizes, true) %>><% } %>
+      <div>
+        <% if (place) { %><p class="places-location"><%= place.region %>, Nepal</p><% } %>
+        <h1><%= title %></h1>
+        <p><%= description %></p>
+      </div>
+    </header>
+    <section aria-labelledby="places-heading">
+      <div class="places-heading">
+        <h2 class="magazine-section-title" id="places-heading"><%= place ? 'Stories from ' + place.name : 'Explore Nepal' %></h2>
+        <% if (!place) { %>
+          <form class="search-box" role="search" action="/places" method="get">
+            <input type="search" name="search" aria-label="Search destinations" placeholder="Search destinations" value="<%= search %>" maxlength="100">
+            <button type="submit">Search</button>
+          </form>
+          <% if (search) { %><a class="places-reset" href="/places">Clear search</a><% } %>
+        <% } %>
+      </div>
+      <% if (!destinations.length) { %>
+        <p class="empty-state"><%= search ? 'No destinations match “' + search + '”.' : 'No destination stories yet.' %></p>
+      <% } else { %>
+        <% const cards = place ? destinations[0].stories : destinations; %>
+        <div class="places-grid">
+          <% for (const card of cards) { %>
+            <% const href = place ? '/post/' + encodeURIComponent(card.slug) : '/places/' + card.slug; %>
+            <article class="place-card">
+              <a href="<%= href %>">
+                <% if (card.image) { %>
+                  <img src="<%= card.image %>" alt="" loading="lazy" decoding="async"
+                    <%- responsiveImageAttributes(card.image, '(max-width: 600px) 32vw, (max-width: 1252px) 46vw, 588px') %>>
+                <% } %>
+                <div class="place-card-copy">
+                  <p class="magazine-kicker"><%= place ? card.category : card.region + ', Nepal' %></p>
+                  <h3><%= place ? card.title : card.name %></h3>
+                  <% if (!place) { %><p><%= card.description %></p><% } %>
+                  <span class="place-card-link"><%= place ? 'Read story' : 'View stories' %> ↗</span>
+                </div>
+              </a>
+            </article>
+          <% } %>
+        </div>
+      <% } %>
+    </section>
+  </main>
+  <%- include('partials/footer') %>
+  <script>
+    <%- include('partials/dark-toggle-script') %>
+    <%- include('partials/cookie-script') %>
+  </script>
+  <%- include('partials/cookie-banner') %>
+</body>
+</html>

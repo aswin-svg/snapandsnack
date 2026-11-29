@@ -87,6 +87,16 @@ const topics = [
   { slug: 'food', name: 'Food', description: 'Memorable meals, street food, and places to eat.', cover: '/uploads/dhal-bhat.jpg' },
   { slug: 'lifestyle', name: 'Lifestyle', description: 'Everyday discoveries and life between trips.', cover: '/gallery-uploads/back.jpg' }
 ];
+const places = [
+  { slug: 'sailung', name: 'Sailung', region: 'Dolakha', names: /\b(?:sailung|shailung)\b/i, description: 'Hilltop walks and mountain views.' },
+  { slug: 'pokhara', name: 'Pokhara', region: 'Kaski', names: /\bpokhara\b/i, description: 'Lakeside walks and views of the mountains.' },
+  { slug: 'boudha', name: 'Boudha', region: 'Kathmandu', names: /\b(?:bouddha|boudha|boudhanath|baudhanath)\b/i, description: 'Streets and stories around the stupa.' },
+  { slug: 'bethanchowk', name: 'Bethanchowk', region: 'Kavrepalanchok', names: /\b(?:bethanchowk|bethanchwok)\b/i, description: 'Village life and a quieter route into the hills.' }
+];
+
+function matchesPlace(post, place) {
+  return [post.title, ...(post.tags || [])].some(value => place.names.test(value || ''));
+}
 const newsletterRecord = { name: 'newsletter', message: 'Newsletter subscriber' };
 const sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 if (!process.env.SESSION_SECRET) {
@@ -499,6 +509,23 @@ async function renderBlog(req, res, next, topic = null) {
 }
 
 app.get('/blog', (req, res, next) => renderBlog(req, res, next));
+app.get(['/places', '/places/:slug'], async (req, res, next) => {
+  const place = places.find(destination => destination.slug === req.params.slug);
+  if (req.params.slug && !place) return next();
+  const posts = USE_MONGO
+    ? await Post.find({ status: { $ne: 'draft' } }).select('id title slug category tags image date').sort({ id: -1 }).lean()
+    : readDB().posts.filter(post => post.status !== 'draft').sort((a, b) => b.id - a.id);
+  const search = place ? '' : cleanText(req.query.search, 100);
+  const query = search.toLowerCase();
+  const destinations = (place ? [place] : places).map(destination => {
+    const stories = posts.filter(post => matchesPlace(post, destination));
+    return { ...destination, stories, image: stories.find(post => post.image)?.image };
+  }).filter(destination => destination.stories.length &&
+    (!query || [destination.name, destination.region, 'Nepal'].some(value => value.toLowerCase().includes(query)) ||
+      destination.names.test(query)));
+  if (place && !destinations.length) return next();
+  res.render('places', { destinations, place, search });
+});
 app.get('/topics/:slug', (req, res, next) => {
   const topic = topics.find(item => item.slug === req.params.slug);
   if (!topic) return next();
@@ -1256,9 +1283,10 @@ app.post('/admin/password', requireLogin, async (req, res) => {
 // ─── Sitemap & Robots ─────────────────────────────────────────────
 app.get('/sitemap.xml', async (req, res) => {
   const posts = USE_MONGO
-    ? await Post.find({ status: { $ne: 'draft' } }).select('slug')
+    ? await Post.find({ status: { $ne: 'draft' } }).select('slug title tags')
     : readDB().posts.filter(p => p.status !== 'draft');
   const paths = ['/', '/blog', '/gallery', '/about', '/contact', '/tags', '/archive', ...topics.map(topic => '/topics/' + topic.slug)];
+  paths.push('/places', ...places.filter(place => posts.some(post => matchesPlace(post, place))).map(place => '/places/' + place.slug));
   const urls = paths.concat(posts.filter(post => post.slug).map(post => postPath(post.slug)));
   const entries = urls.map(url => '<url><loc>' + escapeHtml(siteOrigin + url) + '</loc></url>').join('\n');
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>
