@@ -1,0 +1,22 @@
+{
+  const copy = document.querySelector('[data-share-url]');
+  const status = document.getElementById('share-copy-status');
+  const manual = document.getElementById('share-manual-copy');
+  const input = manual.querySelector('input');
+
+  copy.addEventListener('click', async () => {
+    status.textContent = '';
+    copy.classList.remove('copied');
+    manual.hidden = true;
+    try {
+      await navigator.clipboard.writeText(copy.dataset.shareUrl);
+      copy.classList.add('copied');
+      status.textContent = 'Link copied.';
+    } catch {
+      manual.hidden = false;
+      status.textContent = 'Select and copy the article link below.';
+      input.focus();
+      input.select();
+    }
+  });
+}
