@@ -3,6 +3,7 @@
   const currentSection = typeof section === 'string' ? section : currentPage;
   const exploring = topics.some(topic => topic.slug === currentSection);
   const links = [
+    { key: 'places', url: '/places', label: 'Places' },
     { key: 'gallery', url: '/gallery', label: 'Gallery' },
     { key: 'about', url: '/about', label: 'About' },
     { key: 'contact', url: '/contact', label: 'Contact' }
@@ -26,7 +27,7 @@
         </div>
       </details>
       <% for (const link of links) { %>
-        <a href="<%= link.url %>"<% if (currentPage === link.key) { %> aria-current="page"<% } %>><%= link.label %></a>
+        <a href="<%= link.url %>"<% if (currentPage === link.key) { %> aria-current="page"<% } else if (currentSection === link.key) { %> class="site-nav-section-active"<% } %>><%= link.label %></a>
       <% } %>
       <button type="button" class="site-theme-toggle dark-toggle" onclick="toggleDark()" aria-label="Dark mode" aria-pressed="false">
         <span class="toggle-thumb" aria-hidden="true">☀️</span>
