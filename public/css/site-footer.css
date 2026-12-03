@@ -3,7 +3,6 @@
   color: #d7e2dc;
   padding: 2.4rem 0 1.25rem;
 }
-html.dark .site-footer { background: var(--forest-deep); }
 .site-footer .footer-inner { grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
 .site-footer .footer-logo { display: inline-block; }
 .site-footer .footer-desc { color: #d7e2dc; max-width: 26ch; }

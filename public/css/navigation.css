@@ -1,4 +1,4 @@
-.site-nav, html.dark .site-nav {
+.site-nav {
   --ink: var(--sand);
   --warm-white: var(--forest);
   --border: #587465;
@@ -54,7 +54,7 @@
   }
 }
 
-.site-nav-toggle, .site-theme-toggle {
+.site-nav-toggle {
   border: 1px solid var(--border);
   border-radius: .45rem;
   background: var(--warm-white);
@@ -64,8 +64,6 @@
 }
 .site-nav-toggle { display: none; min-height: 2.5rem; padding: .4rem .65rem; }
 .site-nav-toggle span { margin-right: .2rem; }
-.site-theme-toggle { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; }
-.site-theme-toggle .toggle-thumb { position: static; width: auto; height: auto; background: transparent; box-shadow: none; }
 
 @media (max-width: 760px) {
   .site-nav-toggle { display: block; }
@@ -97,5 +95,4 @@
     box-shadow: none;
   }
   .site-explore-links a { padding: .5rem .55rem; }
-  .site-theme-toggle { margin: .3rem .55rem 0; }
 }

@@ -35,13 +35,3 @@ window.addEventListener('scroll', () => {
   document.getElementById('back-to-top').classList.toggle('visible', window.scrollY > 300);
 });
 function scrollToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
-function updateDarkToggle(isDark) {
-  document.querySelectorAll('.dark-toggle').forEach(el => el.setAttribute('aria-pressed', String(isDark)));
-  document.querySelectorAll('.toggle-thumb').forEach(el => el.textContent = isDark ? '🌙' : '☀️');
-}
-function toggleDark() {
-  const isDark = document.documentElement.classList.toggle('dark');
-  try { localStorage.setItem('darkMode', isDark); } catch {}
-  updateDarkToggle(isDark);
-}
-updateDarkToggle(document.documentElement.classList.contains('dark'));

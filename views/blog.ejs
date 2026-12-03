@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
-    <script>if(localStorage.getItem('darkMode')==='true')document.documentElement.classList.add('dark');</script>
   <meta charset="UTF-8">
 <meta name="google-site-verification" content="QpMEQmZbbkF7CT-Jn0u6TQALwG0zIakc_le6AdARl7s">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -16,8 +15,8 @@
   <meta property="og:description" content="<%= description %>">
   <meta property="og:url" content="<%= siteUrl(pagePath) %>">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="/css/style.css?v=forest-sand-purple">
-  <link rel="stylesheet" href="/css/magazine.css?v=stories">
+  <link rel="stylesheet" href="/css/style.css?v=forest-theme">
+  <link rel="stylesheet" href="/css/magazine.css?v=forest-theme">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body class="magazine">
@@ -115,7 +114,7 @@
   <%- include('partials/footer') %>
 
   <script>
-    <%- include('partials/dark-toggle-script') %>
+    <%- include('partials/navigation-script') %>
 
 <%- include('partials/cookie-script') %>
 

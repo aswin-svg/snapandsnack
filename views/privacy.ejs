@@ -1,14 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script>if(localStorage.getItem('darkMode')==='true')document.documentElement.classList.add('dark');</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Privacy Policy — Snap & Snacks</title>
   <link rel="canonical" href="<%= siteUrl('/privacy') %>">
   <meta name="description" content="Privacy Policy for Snap & Snacks blog.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/css/style.css?v=forest-sand-purple">
+  <link rel="stylesheet" href="/css/style.css?v=forest-theme">
 
   
 </head>
@@ -59,7 +58,6 @@
         <p>Our website uses the following cookies:</p>
         <ul>
           <li><strong>Session cookie:</strong> Used to remember your login status (admin only)</li>
-          <li><strong>Dark mode preference:</strong> Stored in your browser's local storage</li>
           <li><strong>Google Analytics cookies:</strong> Used to track anonymous website usage</li>
         </ul>
       </div>
@@ -96,7 +94,7 @@
   <%- include('partials/footer') %>
 
   <script>
-    <%- include('partials/dark-toggle-script') %>
+    <%- include('partials/navigation-script') %>
 
 <%- include('partials/cookie-script') %>
 

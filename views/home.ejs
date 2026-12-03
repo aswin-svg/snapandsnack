@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script>if(localStorage.getItem('darkMode')==='true')document.documentElement.classList.add('dark');</script>
   <meta charset="UTF-8">
   <meta name="google-site-verification" content="QpMEQmZbbkF7CT-Jn0u6TQALwG0zIakc_le6AdARl7s">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,7 +12,7 @@
   <meta property="og:description" content="A travel, food and lifestyle blog. Real stories, honest food reviews and photos from around the world.">
   <meta property="og:url" content="<%= siteUrl('/') %>">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="/css/style.css?v=forest-sand-purple">
+  <link rel="stylesheet" href="/css/style.css?v=forest-theme">
   <link rel="stylesheet" href="/css/journal.css?v=forest-sand-purple">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
@@ -115,7 +114,7 @@
 
   <%- include('partials/footer') %>
   <script>
-    <%- include('partials/dark-toggle-script') %>
+    <%- include('partials/navigation-script') %>
     <%- include('partials/newsletter-script') %>
     <%- include('partials/cookie-script') %>
   </script>

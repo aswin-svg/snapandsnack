@@ -100,7 +100,6 @@
   font: 400 clamp(1.05rem, 2vw, 1.23rem)/1.78 var(--serif);
   overflow-wrap: anywhere;
 }
-html.dark .magazine-article .post-body { color: var(--magazine-text); }
 .magazine-article .related-section { padding: 1.35rem 0; margin-top: 2rem; border-color: var(--magazine-border); }
 .magazine-article .related-section .magazine-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .magazine-article .post-sidebar {

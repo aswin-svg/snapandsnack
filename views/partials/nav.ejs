@@ -9,7 +9,7 @@
     { key: 'contact', url: '/contact', label: 'Contact' }
   ];
 %>
-<link rel="stylesheet" href="/css/navigation.css?v=forest-sand-purple">
+<link rel="stylesheet" href="/css/navigation.css?v=forest-theme">
 <nav class="nav site-nav" aria-label="Main navigation">
   <div class="container nav-inner site-nav-inner">
     <a href="/" class="nav-logo"<% if (currentPage === 'home') { %> aria-current="page"<% } %>>Snap &amp; <span>Snacks</span></a>
@@ -29,9 +29,6 @@
       <% for (const link of links) { %>
         <a href="<%= link.url %>"<% if (currentPage === link.key) { %> aria-current="page"<% } else if (currentSection === link.key) { %> class="site-nav-section-active"<% } %>><%= link.label %></a>
       <% } %>
-      <button type="button" class="site-theme-toggle dark-toggle" onclick="toggleDark()" aria-label="Dark mode" aria-pressed="false">
-        <span class="toggle-thumb" aria-hidden="true">☀️</span>
-      </button>
     </div>
   </div>
 </nav>
