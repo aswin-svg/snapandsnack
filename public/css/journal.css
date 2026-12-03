@@ -8,7 +8,7 @@
   display: flex;
   align-items: end;
   min-height: clamp(470px, 47vw, 650px);
-  background: #15333b;
+  background: var(--forest);
   color: #fff;
   border-radius: 1.35rem;
   overflow: hidden;
@@ -19,16 +19,16 @@
 .journal-hero::before {
   content: "";
   z-index: -1;
-  background: linear-gradient(90deg, #0d2f3add, #102f3980 48%, transparent 78%), linear-gradient(0deg, #09242ed9, transparent 60%);
+  background: linear-gradient(90deg, #102a21df, #19392e80 48%, transparent 78%), linear-gradient(0deg, #102a21d9, transparent 60%);
 }
 .journal-intro { width: min(100%, 740px); padding: clamp(1.4rem, 5vw, 4.5rem); }
-.journal-kicker { color: #d4eff4; font-size: .76rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
+.journal-kicker { color: var(--sand); font-size: .76rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
 .journal-intro h1 {
   margin: .75rem 0 1rem;
   font: 700 clamp(3rem, 6.9vw, 6rem)/.96 var(--sans);
   letter-spacing: -.075em;
 }
-.journal-description { max-width: 37ch; color: #e5f5f6; font-size: 1rem; }
+.journal-description { max-width: 37ch; color: var(--sand); font-size: 1rem; }
 .journal-button {
   display: inline-flex;
   align-items: center;

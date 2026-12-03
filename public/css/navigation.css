@@ -1,5 +1,15 @@
+.site-nav, html.dark .site-nav {
+  --ink: var(--sand);
+  --warm-white: var(--forest);
+  --border: #587465;
+  --accent-text: var(--purple-soft);
+  --accent-light: var(--forest-raised);
+  background: var(--forest);
+  border-color: var(--border);
+}
 .site-nav-inner { position: relative; gap: .75rem; }
 .site-nav .nav-logo { white-space: nowrap; }
+.site-nav .nav-logo span { color: var(--sand); }
 .site-nav-panel { display: flex; align-items: center; gap: clamp(.55rem, 1.7vw, 1.5rem); }
 .site-nav-panel a, .site-explore summary {
   border-radius: .4rem;
@@ -35,6 +45,14 @@
 }
 .site-explore-links a { padding: .5rem .7rem; }
 .site-explore-links a:hover, .site-explore-links a[aria-current=page] { background: var(--accent-light); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-explore[open] .site-explore-links { animation: explore-enter 160ms ease-out; }
+  @keyframes explore-enter {
+    from { opacity: 0; translate: 0 -4px; }
+    to { opacity: 1; translate: 0 0; }
+  }
+}
 
 .site-nav-toggle, .site-theme-toggle {
   border: 1px solid var(--border);
