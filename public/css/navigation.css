@@ -96,3 +96,11 @@
   }
   .site-explore-links a { padding: .5rem .55rem; }
 }
+
+.site-nav-home { position: fixed; inset: 0 0 auto; }
+.site-nav-over-cover { background: transparent; border-color: transparent; }
+.site-nav-over-cover .site-nav-toggle { background: transparent; border-color: var(--sand); }
+.site-nav-home .site-nav-toggle { min-height: 44px; }
+@media (prefers-reduced-motion: no-preference) {
+  .site-nav-home { transition: background-color .2s ease, border-color .2s ease; }
+}

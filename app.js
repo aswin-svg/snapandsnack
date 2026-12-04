@@ -444,8 +444,6 @@ app.get('/', async (req, res, next) => {
     let posts, latestPhotos;
     if (USE_MONGO) {
       posts = await Post.find({ status: { $ne: 'draft' } }).sort({ id: -1 });
-      const pinned = posts.find(p => p.pinned);
-      if (pinned) posts = [pinned, ...posts.filter(p => !p.pinned)];
       const [featured, newest] = await Promise.all([
         Gallery.find({ featured: true }).lean(),
         Gallery.find().sort({ id: -1 }).limit(4).lean()
@@ -454,8 +452,6 @@ app.get('/', async (req, res, next) => {
     } else {
       const db = readDB();
       posts = [...db.posts].filter(p => p.status !== 'draft').reverse();
-      const pinned = posts.find(p => p.pinned);
-      if (pinned) posts = [pinned, ...posts.filter(p => !p.pinned)];
       const newest = [...db.gallery].sort((a, b) => b.id - a.id);
       latestPhotos = selectHomepagePhotos(newest.filter(photo => photo.featured === true), newest);
     }

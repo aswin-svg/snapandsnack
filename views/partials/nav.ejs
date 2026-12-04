@@ -2,6 +2,7 @@
   const currentPage = typeof active === 'string' ? active : '';
   const currentSection = typeof section === 'string' ? section : currentPage;
   const exploring = topics.some(topic => topic.slug === currentSection);
+  const home = currentPage === 'home';
   const links = [
     { key: 'places', url: '/places', label: 'Places' },
     { key: 'gallery', url: '/gallery', label: 'Gallery' },
@@ -9,8 +10,8 @@
     { key: 'contact', url: '/contact', label: 'Contact' }
   ];
 %>
-<link rel="stylesheet" href="/css/navigation.css?v=forest-theme">
-<nav class="nav site-nav" aria-label="Main navigation">
+<link rel="stylesheet" href="/css/navigation.css?v=cover-scroll-nav">
+<nav class="nav site-nav<%= home ? ' site-nav-home' : '' %>" aria-label="Main navigation">
   <div class="container nav-inner site-nav-inner">
     <a href="/" class="nav-logo"<% if (currentPage === 'home') { %> aria-current="page"<% } %>>Snap &amp; <span>Snacks</span></a>
     <button type="button" class="site-nav-toggle" aria-controls="site-nav-panel" aria-expanded="false">

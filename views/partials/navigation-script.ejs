@@ -6,6 +6,15 @@ if (siteNav) {
   const summary = explore.querySelector('summary');
   const narrow = window.matchMedia('(max-width: 760px)');
 
+  if (siteNav.classList.contains('site-nav-home')) {
+    function updateNavSurface() {
+      siteNav.classList.toggle('site-nav-over-cover', window.scrollY <= 24);
+    }
+    updateNavSurface();
+    window.addEventListener('scroll', updateNavSurface, { passive: true });
+    window.addEventListener('pageshow', updateNavSurface);
+  }
+
   function setMenu(open) {
     menu.setAttribute('aria-expanded', String(open));
     panel.classList.toggle('is-open', open);
