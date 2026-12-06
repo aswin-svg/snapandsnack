@@ -7,10 +7,12 @@
   copy.addEventListener('click', async () => {
     status.textContent = '';
     copy.classList.remove('copied');
+    copy.textContent = 'Copy link';
     manual.hidden = true;
     try {
       await navigator.clipboard.writeText(copy.dataset.shareUrl);
       copy.classList.add('copied');
+      copy.textContent = 'Copied';
       status.textContent = 'Link copied.';
     } catch {
       manual.hidden = false;

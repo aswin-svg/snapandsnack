@@ -134,10 +134,21 @@
   .journal-stories, .journal-discover, .journal-author { grid-template-columns: 1fr; }
   .journal-cover img { object-position: 55% center; }
 }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .journal-story, .journal-discover a { transition: transform .2s ease; }
-  .journal-story:hover, .journal-discover a:hover { transform: translateY(-3px); }
+@media (prefers-reduced-motion: no-preference) {
+  .journal-intro h1, .journal-featured-link {
+    animation: journal-heading-in 360ms cubic-bezier(.2, .7, .25, 1) both;
+  }
+  .journal-story, .journal-discover a { transition: transform 180ms ease; }
+  .journal-story:active, .journal-discover a:active { transform: scale(.99); }
+  @keyframes journal-heading-in {
+    from { opacity: .75; translate: 0 .5rem; }
+    to { opacity: 1; translate: 0 0; }
+  }
 }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .journal-story:hover:not(:active), .journal-discover a:hover:not(:active) { transform: translateY(-3px); }
+}
+.journal-story:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 .journal-main { width: 100%; margin-top: 0; }
 .journal-main > :not(.journal-hero) { width: min(1320px, calc(100% - 4rem)); margin-inline: auto; }

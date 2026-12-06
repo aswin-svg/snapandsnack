@@ -143,3 +143,23 @@
   .magazine .post-card-img, .magazine .post-card-img-placeholder { height: clamp(160px, 55vw, 245px); }
   .magazine-topic-cover::after { background: linear-gradient(0deg, #142a28e6, #142a284d 72%, transparent); }
 }
+
+.magazine-article .share-copy {
+  width: auto;
+  min-width: 6rem;
+  padding-inline: .75rem;
+  border-radius: 2rem;
+  font: 700 .85rem/1 var(--sans);
+}
+.magazine-article .share-copy.copied {
+  background: var(--forest);
+  border-color: var(--forest);
+  color: var(--sand);
+}
+.magazine-article .share-copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .magazine-article .share-copy { transition: none; }
+  .magazine-article .share-copy:hover { transform: none; }
+}
+
+.magazine-article .share-copy-status:empty { display: block; position: absolute; }
