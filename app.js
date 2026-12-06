@@ -214,7 +214,11 @@ async function convertToJpg(file) {
   const finalPath = path.join(path.dirname(originalPath), path.parse(file.filename).name + '.jpg');
   const tmpPath = finalPath + '.tmp.jpg';
   try {
-    await sharp(originalPath).rotate().jpeg({ quality: 88 }).toFile(tmpPath);
+    await sharp(originalPath)
+      .rotate()
+      .resize({ width: 2400, height: 2400, fit: 'inside', withoutEnlargement: true })
+      .jpeg({ quality: 88 })
+      .toFile(tmpPath);
     await fs.promises.rename(tmpPath, finalPath);
     file.path = finalPath;
     file.filename = path.basename(finalPath);
