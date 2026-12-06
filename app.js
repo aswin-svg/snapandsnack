@@ -574,7 +574,7 @@ function renderPost(res, post, options) {
   const readTime = Math.max(1, Math.round(post.content.split(/\s+/).length / 200));
   res.render('post', {
     post, postUrl, readTime, renderContent, shareImageUrl: socialImageUrl(post.image),
-    related: [], generalRelated: [], categoryCounts: null, pending: false, commentError: null,
+    related: [], generalRelated: [], cuisineFollowup: null, categoryCounts: null, pending: false, commentError: null,
     isPreview: false, ...options
   });
 }
@@ -623,9 +623,15 @@ app.get('/post/:slug', async (req, res, next) => {
       };
     }
     const recommendations = relatedPosts(post, candidates);
+    const cuisineFollowup = post.slug === 'nepali-famous-dish-around-the-world-1779437826211'
+      ? recommendations.find(candidate => candidate.slug === 'momo-nepal-s-most-loved-street-food-1779714219921')
+      : null;
+    const readNext = cuisineFollowup
+      ? [cuisineFollowup, ...recommendations.filter(candidate => candidate.slug !== cuisineFollowup.slug)]
+      : recommendations;
     renderPost(res, post, {
       related: recommendations.filter(candidate => candidate.category === post.category).slice(0, 2),
-      generalRelated: recommendations.slice(0, 4), categoryCounts, pending: req.query.pending === '1',
+      generalRelated: readNext.slice(0, 3), cuisineFollowup, categoryCounts, pending: req.query.pending === '1',
       commentError: req.query.commentError === 'invalid'
         ? 'Enter a name and comment within the length limits, and use a valid email address if you provide one.'
         : req.query.commentError === 'unavailable' ? 'Your comment could not be saved. Please try again.' : null

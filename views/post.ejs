@@ -69,11 +69,16 @@
       </div>
 
       <div class="post-reading">
-      <div class="post-body"><%- renderContent(post.content) %></div>
+      <div class="post-body">
+        <%- renderContent(post.content) %>
+        <% if (cuisineFollowup) { %>
+          <p>For another taste of Nepali cooking, read my story about <a href="/post/<%= encodeURIComponent(cuisineFollowup.slug) %>">momo, Nepal’s favorite street food</a>.</p>
+        <% } %>
+      </div>
 
       <% if (generalRelated && generalRelated.length > 0) { %>
         <section class="related-section" aria-labelledby="related-stories">
-          <h2 class="magazine-section-title" id="related-stories">Related stories</h2>
+          <h2 class="magazine-section-title" id="related-stories">Read next</h2>
           <div class="posts-grid magazine-cards">
             <% generalRelated.forEach(r => { %>
               <article class="post-card">
