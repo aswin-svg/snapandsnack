@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Security — Snap &amp; Snacks</title>
+  <link rel="stylesheet" href="/css/style.css?v=forest-theme">
+  <link rel="stylesheet" href="/css/studio.css?v=forest-sand-purple">
+</head>
+<body class="studio">
+  <%- include('sidebar', { studioPage: 'security' }) %>
+  <main class="studio-main">
+    <header class="studio-header"><h1>Security</h1></header>
+    <section class="form-card" style="max-width: 36rem">
+      <h2>Two-factor authentication</h2>
+      <% if (error) { %><p class="alert alert-error" role="alert"><%= error %></p><% } %>
+      <% if (enabled) { %>
+        <p>Two-factor authentication is enabled for this account.</p>
+        <% if (recovery) { %>
+          <h3>Recovery codes</h3>
+          <p>Save these privately now. Each code works once and this is the only time they are shown.</p>
+          <ul>
+            <% for (const code of recovery) { %><li><code><%= code %></code></li><% } %>
+          </ul>
+        <% } %>
+      <% } else if (configured) { %>
+        <p>Scan the QR code with your authenticator app. Confirm setup with your current password and the six-digit code.</p>
+        <img src="<%= qr %>" alt="QR code for your authenticator app" width="200" height="200">
+        <form method="POST" action="/admin/security">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="form-group">
+            <label for="password">Current password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+          </div>
+          <div class="form-group">
+            <label for="code">Authenticator code</label>
+            <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
+          </div>
+          <button class="btn btn-accent" type="submit">Enable two-factor authentication</button>
+        </form>
+      <% } else { %>
+        <p>Set the ADMIN_2FA_ENCRYPTION_KEY environment variable on the server to make enrollment available.</p>
+      <% } %>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verify sign-in — Snap &amp; Snacks</title>
+  <link rel="stylesheet" href="/css/style.css?v=forest-theme">
+</head>
+<body>
+  <main class="login-wrap">
+    <div class="login-card">
+      <h1>Verify sign-in</h1>
+      <p>Enter a six-digit code from your authenticator app or a single-use recovery code.</p>
+      <% if (error) { %><div class="alert alert-error" role="alert"><%= error %></div><% } %>
+      <form method="POST" action="/admin/verify">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="form-group">
+          <label for="code">Verification code</label>
+          <input id="code" name="code" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="27" required autofocus>
+        </div>
+        <button type="submit" class="btn btn-accent btn-full">Verify</button>
+      </form>
+      <p><a href="/admin/login">Back to sign-in</a></p>
+    </div>
+  </main>
+</body>
+</html>

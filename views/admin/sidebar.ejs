@@ -7,7 +7,8 @@
       ['gallery', '/admin/gallery', 'Gallery'],
       ['newsletter', '/admin/newsletter', 'Newsletter'],
       ['messages', '/admin/messages', 'Messages'],
-      ['password', '/admin/password', 'Password']
+      ['password', '/admin/password', 'Password'],
+      ['security', '/admin/security', 'Security']
     ]; %>
     <% for (const [key, url, label] of links) { %>
       <a href="<%= url %>"<% if (studioPage === key) { %> aria-current="page"<% } %>>

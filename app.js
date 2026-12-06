@@ -57,6 +57,8 @@ const newsletterLimiter = rateLimit({
 
 const session = require('express-session');
 const bcrypt = require('bcryptjs');
+const QRCode = require('qrcode');
+const twoFactor = require('./admin-two-factor');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
@@ -126,7 +128,8 @@ if (USE_MONGO) {
     message: String, date: String, read: Boolean
   });
   const AdminSchema = new mongoose.Schema({
-    username: String, password: String
+    username: String, password: String,
+    mfa: { type: new mongoose.Schema({ secret: String, lastStep: Number, recovery: [String] }, { _id: false }), default: undefined }
   });
 
   Post    = mongoose.model('Post',    PostSchema);
@@ -295,12 +298,15 @@ function csrfProtection(req, res, next) {
   const supplied = (req.body && req.body._csrf) || req.query._csrf;
   const expected = req.session.csrfToken;
   if (typeof supplied === 'string' && typeof expected === 'string' &&
-      supplied.length === expected.length && crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(expected))) {
+      /^[0-9a-f]{64}$/.test(supplied) && crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(expected))) {
     return next();
   }
   return res.status(403).send('Invalid or missing form token. Please refresh the page and try again.');
 }
-app.use('/admin', csrfProtection);
+app.use('/admin', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+}, csrfProtection);
 app.use((req, res, next) => {
   if (!res.locals.csrfToken) res.locals.csrfToken = csrfToken(req);
   next();
@@ -329,9 +335,36 @@ const uploadPost    = multer({ storage: imageStorage('uploads'), limits: { fileS
 const uploadGallery = multer({ storage: imageStorage('gallery-uploads'), limits: { fileSize: 10 * 1024 * 1024 }, fileFilter: imageFilter });
 
 // ─── Helpers ──────────────────────────────────────────────────────
-function requireLogin(req, res, next) {
-  if (req.session.loggedIn) return next();
+function adminAccount(username) {
+  if (USE_MONGO) return Admin.findOne(username ? { username } : {}).lean();
+  const admin = readDB().admin;
+  return !username || username === admin.username ? admin : null;
+}
+
+async function hasAdminSession(req) {
+  if (!req.session.loggedIn) return false;
+  const admin = await adminAccount(req.session.adminUsername);
+  return !!admin && (!admin.mfa?.secret || req.session.mfaVerified === true);
+}
+
+async function requireLogin(req, res, next) {
+  if (await hasAdminSession(req)) return next();
   res.redirect('/admin/login');
+}
+
+function startAdminSession(req, res, next, admin, state) {
+  req.session.regenerate(error => {
+    if (error) return next(error);
+    req.session.adminUsername = admin.username;
+    if (state === 'pending') {
+      req.session.mfaExpires = Date.now() + 5 * 60 * 1000;
+      req.session.mfaPasswordVersion = crypto.createHash('sha256').update(admin.password).digest('hex');
+    } else {
+      req.session.loggedIn = true;
+      req.session.mfaVerified = state === 'verified';
+    }
+    req.session.save(error => error ? next(error) : res.redirect(state === 'pending' ? '/admin/verify' : '/admin'));
+  });
 }
 function cleanText(value, maxLength) {
   return typeof value === 'string' ? value.replace(/\0/g, '').trim().slice(0, maxLength) : '';
@@ -846,35 +879,106 @@ app.post('/contact', contactLimiter, csrfProtection, async (req, res) => {
 // ADMIN ROUTES
 // ═══════════════════════════════════════════════════════════════════
 
-app.get('/admin/login', (req, res) => {
-  if (req.session.loggedIn) return res.redirect('/admin');
+app.get('/admin/login', async (req, res) => {
+  if (await hasAdminSession(req)) return res.redirect('/admin');
   res.render('admin/login', { error: null });
 });
 
-app.post('/admin/login', loginLimiter, async (req, res) => {
+app.post('/admin/login', loginLimiter, async (req, res, next) => {
   const { username, password } = req.body;
-  try {
+  const admin = typeof username === 'string' && username && typeof password === 'string'
+    ? await adminAccount(username) : null;
+  if (!admin || !await bcrypt.compare(password, admin.password)) {
+    return res.status(401).render('admin/login', { error: 'Wrong username or password.' });
+  }
+  startAdminSession(req, res, next, admin, admin.mfa?.secret ? 'pending' : 'password');
+});
+
+app.get('/admin/verify', (req, res) => {
+  if (!(req.session.mfaExpires > Date.now())) return res.redirect('/admin/login');
+  res.render('admin/verify', { error: null });
+});
+
+app.post('/admin/verify', loginLimiter, async (req, res, next) => {
+  if (!(req.session.mfaExpires > Date.now())) return res.redirect('/admin/login');
+  const admin = await adminAccount(req.session.adminUsername);
+  const key = twoFactor.encryptionKey();
+  if (admin && req.session.mfaPasswordVersion !== crypto.createHash('sha256').update(admin.password).digest('hex')) return res.redirect('/admin/login');
+  if (!admin?.mfa?.secret || !key) return res.status(503).render('admin/verify', { error: 'Verification is unavailable. Check the server configuration.' });
+
+  const code = typeof req.body.code === 'string' ? req.body.code.trim() : '';
+  const secret = twoFactor.decryptSecret(admin.mfa.secret, key);
+  const step = twoFactor.codeStep(twoFactor.authenticator(admin.username, secret), code);
+  const recovery = /^[a-f0-9-]{24,27}$/i.test(code) ? twoFactor.recoveryHash(code) : null;
+  const validStep = step !== null && step > admin.mfa.lastStep;
+  const validRecovery = recovery && admin.mfa.recovery.includes(recovery);
+  let consumed = false;
+  if (validStep || validRecovery) {
     if (USE_MONGO) {
-      const admin = await Admin.findOne({ username });
-      if (admin && bcrypt.compareSync(password, admin.password)) {
-        return req.session.regenerate(err => {
-          if (err) return res.render('admin/login', { error: 'Something went wrong.' });
-          req.session.loggedIn = true;
-          res.redirect('/admin');
-        });
-      }
+      const filter = { _id: admin._id, password: admin.password, 'mfa.secret': admin.mfa.secret };
+      if (validStep) filter['mfa.lastStep'] = { $lt: step };
+      else filter['mfa.recovery'] = recovery;
+      const update = validStep ? { $set: { 'mfa.lastStep': step } } : { $pull: { 'mfa.recovery': recovery } };
+      consumed = (await Admin.updateOne(filter, update)).modifiedCount === 1;
     } else {
       const db = readDB();
-      if (username === db.admin.username && bcrypt.compareSync(password, db.admin.password)) {
-        return req.session.regenerate(err => {
-          if (err) return res.render('admin/login', { error: 'Something went wrong.' });
-          req.session.loggedIn = true;
-          res.redirect('/admin');
-        });
-      }
+      if (validStep) db.admin.mfa.lastStep = step;
+      else db.admin.mfa.recovery = db.admin.mfa.recovery.filter(hash => hash !== recovery);
+      writeDB(db);
+      consumed = true;
     }
-    res.render('admin/login', { error: 'Wrong username or password.' });
-  } catch (err) { res.render('admin/login', { error: 'Something went wrong.' }); }
+  }
+  if (!consumed) return res.status(401).render('admin/verify', { error: 'That code is invalid or has already been used.' });
+  startAdminSession(req, res, next, admin, 'verified');
+});
+
+app.get('/admin/security', requireLogin, async (req, res) => {
+  const admin = await adminAccount(req.session.adminUsername);
+  const enabled = !!admin.mfa?.secret;
+  const configured = !!twoFactor.encryptionKey();
+  let qr = null;
+  if (!enabled && configured) {
+    if (!(req.session.mfaSetup?.expires > Date.now())) {
+      req.session.mfaSetup = { secret: twoFactor.newSecret(), expires: Date.now() + 10 * 60 * 1000 };
+    }
+    qr = await QRCode.toDataURL(twoFactor.authenticator(admin.username, req.session.mfaSetup.secret).toString());
+  }
+  res.render('admin/security', { enabled, configured, qr, recovery: null, error: null });
+});
+
+app.post('/admin/security', requireLogin, loginLimiter, async (req, res, next) => {
+  const admin = await adminAccount(req.session.adminUsername);
+  const setup = req.session.mfaSetup;
+  const key = twoFactor.encryptionKey();
+  if (admin.mfa?.secret || !key || !(setup?.expires > Date.now())) return res.redirect('/admin/security');
+  const { password, code } = req.body;
+  const totp = twoFactor.authenticator(admin.username, setup.secret);
+  const step = typeof code === 'string' ? twoFactor.codeStep(totp, code.trim()) : null;
+  if (step === null || typeof password !== 'string' || !await bcrypt.compare(password, admin.password)) {
+    const qr = await QRCode.toDataURL(totp.toString());
+    return res.status(400).render('admin/security', { enabled: false, configured: true, qr, recovery: null, error: 'Check your password and authenticator code.' });
+  }
+  const recovery = twoFactor.recoveryCodes();
+  const mfa = { secret: twoFactor.encryptSecret(setup.secret, key), lastStep: step, recovery: recovery.map(twoFactor.recoveryHash) };
+  if (USE_MONGO) {
+    const result = await Admin.updateOne({ _id: admin._id, password: admin.password, 'mfa.secret': { $exists: false } }, { $set: { mfa } });
+    if (!result.modifiedCount) return res.redirect('/admin/security');
+  } else {
+    const db = readDB();
+    if (db.admin.mfa?.secret || db.admin.password !== admin.password) return res.redirect('/admin/security');
+    db.admin.mfa = mfa;
+    writeDB(db);
+  }
+  req.session.regenerate(error => {
+    if (error) return next(error);
+    req.session.adminUsername = admin.username;
+    req.session.loggedIn = true;
+    req.session.mfaVerified = true;
+    req.session.save(error => {
+      if (error) return next(error);
+      res.render('admin/security', { enabled: true, configured: true, qr: null, recovery, error: null });
+    });
+  });
 });
 
 app.get('/admin/logout', (req, res) => { req.session.destroy(); res.redirect('/admin/login'); });
