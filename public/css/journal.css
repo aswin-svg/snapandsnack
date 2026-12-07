@@ -166,3 +166,16 @@
       linear-gradient(0deg, #102a21f5, #102a2199 50%, transparent 90%);
   }
 }
+
+.journal-skip-link {
+  position: fixed;
+  z-index: 110;
+  top: 1rem;
+  left: 1rem;
+  padding: .65rem 1rem;
+  border-radius: .45rem;
+  background: var(--forest);
+  color: var(--sand);
+}
+.journal-skip-link:not(:focus) { translate: 0 -200%; }
+.journal-author img { height: auto; }

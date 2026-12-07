@@ -12,19 +12,20 @@
   <meta property="og:description" content="A travel, food and lifestyle blog. Real stories, honest food reviews and photos from around the world.">
   <meta property="og:url" content="<%= siteUrl('/') %>">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="/css/style.css?v=forest-theme">
-  <link rel="stylesheet" href="/css/journal.css?v=motion-preview">
+  <link rel="stylesheet" href="/css/style.css?v=focus-and-motion">
+  <link rel="stylesheet" href="/css/journal.css?v=homepage-refinements">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body class="journal">
+  <a class="journal-skip-link" href="#main-content">Skip to content</a>
   <%- include('partials/nav', { active: 'home' }) %>
   <% const recent = posts.slice(0, 3); %>
   <% const cover = '/gallery-uploads/rara2.JPG'; %>
-  <main class="journal-main">
+  <main class="journal-main" id="main-content" tabindex="-1">
     <section class="journal-hero" aria-labelledby="journal-title">
       <div class="journal-cover">
         <img src="<%= cover %>" alt="Rara Lake, Nepal"
-          <%- responsiveImageAttributes(cover, '(max-width: 760px) calc(100vw - 2rem), (max-width: 1384px) calc(100vw - 4rem), 1320px', true) %>
+          <%- responsiveImageAttributes(cover, '100vw', true) %>
           fetchpriority="high">
       </div>
       <div class="journal-intro">
@@ -53,13 +54,15 @@
         <a href="/blog">View all stories <span aria-hidden="true">↗</span></a>
       </div>
       <div class="journal-stories">
-        <% recent.forEach(post => { %>
+        <% recent.forEach((post, index) => { %>
           <article class="journal-story">
             <% const href = '/post/' + encodeURIComponent(post.slug); %>
             <% if (post.image) { %>
               <a href="<%= href %>" class="journal-story-image" tabindex="-1" aria-hidden="true">
                 <img src="<%= post.image %>" alt="" loading="lazy" decoding="async"
-                  <%- responsiveImageAttributes(post.image, '(max-width: 600px) calc(100vw - 2rem), (max-width: 900px) 90vw, (max-width: 1384px) 55vw, 765px') %>>
+                  <%- responsiveImageAttributes(post.image, index === 0
+                    ? '(max-width: 760px) calc(100vw - 2rem), (max-width: 900px) calc(100vw - 4rem), (max-width: 1384px) 56vw, 735px'
+                    : '(max-width: 600px) calc(100vw - 2rem), (max-width: 900px) 46vw, (max-width: 1384px) 17vw, 228px') %>>
               </a>
             <% } %>
             <div class="journal-story-body">
@@ -108,7 +111,7 @@
     <% } %>
 
     <section class="journal-section journal-author" aria-labelledby="journal-author">
-      <img src="/aswin.jpg" alt="" loading="lazy" decoding="async">
+      <img src="/aswin-home.webp" width="416" height="416" alt="" loading="lazy" decoding="async">
       <div>
         <h2 id="journal-author">Meet Aswin</h2>
         <p>Snap &amp; Snacks is my journal of places I’ve explored, meals I’ve loved, and moments I’ve photographed across Nepal and beyond.</p>

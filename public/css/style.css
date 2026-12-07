@@ -25,7 +25,9 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
 
 body {
   font-family: var(--sans);
@@ -834,10 +836,10 @@ img { display: block; max-width: 100%; }
   box-shadow: 0 2px 12px rgba(201,98,47,0.35);
   z-index: 50;
   display: flex; align-items: center; justify-content: center;
-  opacity: 0; pointer-events: none;
+  visibility: hidden; opacity: 0; pointer-events: none;
   transition: opacity 0.25s, transform 0.2s;
 }
-.back-to-top.visible { opacity: 1; pointer-events: all; }
+.back-to-top.visible { visibility: visible; opacity: 1; pointer-events: all; }
 .back-to-top:hover { transform: translateY(-2px); }
 
 /* ─── Contact page ──────────────────────────────────────────────── */
