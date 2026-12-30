@@ -5,6 +5,21 @@
   background: #12392e;
   color: #f6edda;
 }
+.trekking-intro-photo {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: end;
+  min-height: clamp(230px, 35vw, 420px);
+  overflow: hidden;
+}
+.trekking-intro-photo img, .trekking-intro-photo::after { position: absolute; inset: 0; width: 100%; height: 100%; }
+.trekking-intro-photo img { z-index: -2; object-fit: cover; object-position: center 64%; }
+.trekking-intro-photo::after {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(0deg, rgb(9 30 24 / .94), rgb(9 30 24 / .78) 43%, rgb(9 30 24 / .05) 85%);
+}
 .trekking-intro h1 { font: 400 clamp(2.5rem, 7vw, 5.2rem)/1 var(--serif); margin: 0 0 .65rem; color: inherit; }
 .trekking-intro p { max-width: 48ch; margin: 0; }
 .trekking-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 2rem; }

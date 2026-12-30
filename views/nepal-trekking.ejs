@@ -9,15 +9,21 @@
   <link rel="stylesheet" href="/css/style.css?v=focus-and-motion">
   <link rel="stylesheet" href="/css/magazine.css?v=forest-theme">
   <link rel="stylesheet" href="/css/places.css">
-  <link rel="stylesheet" href="/css/nepal-trekking.css?v=two-treks">
+  <link rel="stylesheet" href="/css/nepal-trekking.css?v=sunrise-cover">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body class="magazine">
   <%- include('partials/nav', { active: 'nepal-trekking' }) %>
   <main class="magazine-wrap">
-    <header class="trekking-intro">
-      <h1>Nepal Trekking</h1>
-      <p>Five lakes in Sindhupalchok and a snowy summit in Solukhumbu. Compare two trips from Kathmandu and read the stories from the trail.</p>
+    <% const cover = treks[1]?.story?.image || treks[0]?.story?.image; %>
+    <header class="trekking-intro<%= cover ? ' trekking-intro-photo' : '' %>">
+      <% if (cover) { %>
+        <img src="<%= cover %>" alt="" fetchpriority="high" <%- responsiveImageAttributes(cover, storyCoverSizes, true) %>>
+      <% } %>
+      <div class="trekking-intro-copy">
+        <h1>Nepal Trekking</h1>
+        <p>Five lakes in Sindhupalchok and a snowy summit in Solukhumbu. Compare two trips from Kathmandu and read the stories from the trail.</p>
+      </div>
     </header>
     <div class="places-grid trekking-grid">
       <% for (const trek of treks) { %>
