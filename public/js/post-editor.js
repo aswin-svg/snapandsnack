@@ -255,6 +255,9 @@
       stylesheet.rel = 'stylesheet';
       stylesheet.href = new URL('/css/style.css?v=focus-and-motion', document.baseURI).href;
       doc.head.appendChild(stylesheet);
+      const previewStyles = doc.createElement('style');
+      previewStyles.textContent = '@media (max-width: 600px) { .post-lead .post-hero-img { height: clamp(180px, 56vw, 240px); min-height: 0; object-fit: cover; } }';
+      doc.head.appendChild(previewStyles);
       const main = doc.createElement('main');
       main.className = 'post-layout-container magazine-wrap';
       main.innerHTML = '<div class="post-main"><div class="post-lead"><header class="post-header"><p class="magazine-kicker"></p><h1></h1><p class="magazine-dek"></p></header></div><div class="post-reading"><div class="post-body"></div></div></div>';
