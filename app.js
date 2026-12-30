@@ -110,17 +110,9 @@ const trekkingRoutes = [
     slug: 'pikey-peak-from-kathmandu-my-three-day-motorbike-and-trekking-trip-1798628459703',
     description: 'Ride to Jhapre, walk to base camp, and see the Himalayan skyline from the summit after an overnight snowfall.',
     details: [['Trip from Kathmandu', '3 days'], ['Walk started at', 'Jhapre'], ['What we spent', 'About NPR 12,000 for two']]
-  },
-  {
-    name: 'Annapurna Base Camp (ABC)',
-    region: 'Annapurna region',
-    description: 'From the Pokhara side, the trail leads through the Annapurna Sanctuary and past Machhapuchhre Base Camp.',
-    details: [['Base camp elevation', '4,130 m']],
-    guide: 'https://ntb.gov.np/en/top-trekking-destination-in-nepal-for-the-ultimate-himalayan-experience',
-    elevationSource: 'https://trade.ntb.gov.np/wp-content/uploads/2023/04/paradise-pokhara-booklet-2020.pdf#page=32'
   }
 ];
-const trekkingStorySlugs = trekkingRoutes.filter(route => route.slug).map(route => route.slug);
+const trekkingStorySlugs = trekkingRoutes.map(route => route.slug);
 
 function matchesPlace(post, place) {
   return [post.title, ...(post.tags || [])].some(value => place.names.test(value || ''));

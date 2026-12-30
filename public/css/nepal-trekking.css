@@ -7,8 +7,9 @@
 }
 .trekking-intro h1 { font: 400 clamp(2.5rem, 7vw, 5.2rem)/1 var(--serif); margin: 0 0 .65rem; color: inherit; }
 .trekking-intro p { max-width: 48ch; margin: 0; }
-.trekking-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 2rem; }
+.trekking-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 2rem; }
 .trekking-card img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; min-height: 0; object-fit: cover; }
+.trekking-card img { max-height: 280px; }
 .trekking-card .place-card-copy { padding: clamp(1rem, 2vw, 1.4rem); }
 .trekking-card h2 { font: 400 clamp(1.5rem, 3vw, 2.1rem)/1.1 var(--serif); margin: .35rem 0 .65rem; }
 .trekking-card dl { margin: .8rem 0; }
@@ -16,5 +17,4 @@
 .trekking-card dt { color: var(--muted); }
 .trekking-card dd { margin: 0; }
 .trekking-card .place-card-link { height: auto; margin-top: .5rem; }
-@media (max-width: 950px) { .trekking-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .trekking-grid { grid-template-columns: minmax(0, 1fr); } }
