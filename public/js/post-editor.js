@@ -38,6 +38,110 @@
   let lastBackup = '';
   let timer;
 
+  const content = form.elements.namedItem('content');
+  const upload = document.getElementById('inline-img-input');
+  const replaceUpload = document.getElementById('inline-photo-replacement');
+  const photoPanel = document.getElementById('inline-photo-panel');
+  const photoList = document.getElementById('inline-photo-list');
+  const photoStatus = document.getElementById('inline-photo-status');
+  const fileInputs = document.getElementById('inline-img-inputs');
+  const queuedPhotos = new Map();
+  const imageTags = () => Array.from(content.value.matchAll(/\[image:([^\]\r\n]+)\]/g));
+  let photoCounter = 0;
+  let photoSignature;
+  let replaceIndex;
+
+  function renderPhotos() {
+    const tags = imageTags();
+    const signature = JSON.stringify(tags.map(match => match[0]));
+    if (signature === photoSignature) return;
+    photoSignature = signature;
+    photoPanel.hidden = tags.length === 0;
+    photoList.replaceChildren();
+    tags.forEach((match, index) => {
+      const source = match[1].trim();
+      const queued = queuedPhotos.get(source);
+      const row = document.createElement('div');
+      row.className = 'inline-photo-row';
+      const thumb = document.createElement('img');
+      thumb.alt = '';
+      if (queued) {
+        thumb.dataset.queuedPhoto = source;
+        if (queued.preview) thumb.src = queued.preview;
+      } else if (/^https?:\/\//i.test(source) || /^\/(?!\/)/.test(source)) {
+        thumb.src = source;
+      }
+      if (queued || thumb.hasAttribute('src')) row.appendChild(thumb);
+      const label = document.createElement('span');
+      label.textContent = 'Photo ' + (index + 1) + (queued ? ' · Ready to save' : '');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn btn-outline btn-sm';
+      button.textContent = 'Replace photo';
+      button.setAttribute('aria-label', 'Replace photo ' + (index + 1));
+      button.addEventListener('click', () => {
+        replaceIndex = index;
+        replaceUpload.click();
+      });
+      row.append(label, button);
+      photoList.appendChild(row);
+    });
+  }
+
+  function queuePhoto(input, index) {
+    const file = input.files[0];
+    if (!file) return;
+    input.value = '';
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
+      photoStatus.textContent = 'Choose a JPG, PNG, or WebP photo up to 10 MB.';
+      return;
+    }
+
+    const target = index === undefined ? null : imageTags()[index];
+    if (index !== undefined && !target) return;
+    const start = target ? target.index : content.selectionStart;
+    const end = target ? start + target[0].length : start;
+    let field;
+    do {
+      field = 'inline_image_' + ++photoCounter;
+    } while (content.value.includes(field));
+    const tag = '[image:' + field + ']';
+    const text = target ? tag : '\n' + tag + '\n';
+    if (content.value.length - (end - start) + text.length > content.maxLength) {
+      photoStatus.textContent = 'This story is too long to add another photo.';
+      return;
+    }
+
+    const hiddenInput = document.createElement('input');
+    hiddenInput.type = 'file';
+    hiddenInput.name = field;
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    hiddenInput.files = transfer.files;
+    fileInputs.appendChild(hiddenInput);
+    const previous = target && queuedPhotos.get(target[1].trim());
+    const photo = { fallback: previous ? previous.fallback : target?.[0] || '' };
+    queuedPhotos.set(field, photo);
+    const reader = new FileReader();
+    reader.addEventListener('load', () => {
+      photo.preview = reader.result;
+      for (const thumb of photoList.querySelectorAll('img[data-queued-photo="' + field + '"]')) {
+        thumb.src = photo.preview;
+      }
+    });
+    reader.readAsDataURL(file);
+    content.setRangeText(text, start, end, 'end');
+    content.dispatchEvent(new Event('input', { bubbles: true }));
+    photoStatus.textContent = target
+      ? 'Photo ' + (index + 1) + ' will be replaced when you save.'
+      : 'Photo added. Save the post to upload it.';
+    if (target) photoList.children[index].querySelector('button').focus();
+    else content.focus();
+  }
+
+  upload.addEventListener('change', () => queuePhoto(upload));
+  replaceUpload.addEventListener('change', () => queuePhoto(replaceUpload, replaceIndex));
+
   function updateShareText() {
     const values = fields();
     const words = values.content.replace(/\[image:[^\]]+\]/g, ' ').trim().split(/\s+/).filter(Boolean).length;
@@ -51,7 +155,9 @@
     clearTimeout(timer);
     if (pending) return;
     const values = fields();
-    const hasFiles = featured.files.length > 0 || document.querySelector('#inline-img-inputs input[type="file"]') !== null;
+    const hasFiles = featured.files.length > 0 || imageTags().some(match => queuedPhotos.has(match[1].trim()));
+    values.content = values.content.replace(/\[image:\s*(inline_image_\d+)\s*\]/g, (tag, field) =>
+      queuedPhotos.get(field)?.fallback ?? tag);
     if (!hasFiles && JSON.stringify(values) === initial && !lastBackup) return;
     const snapshot = JSON.stringify({ fields: values, hasFiles });
     if (snapshot === lastBackup) return;
@@ -97,6 +203,7 @@
     pending = null;
     recovery.hidden = true;
     updateShareText();
+    renderPhotos();
     saveBackup();
     if (backup.hasFiles) {
       status.textContent = 'Text restored. Reattach any photos that were selected before you left.';
@@ -126,7 +233,8 @@
     });
     reader.readAsDataURL(file);
   });
-  form.addEventListener('input', () => {
+  form.addEventListener('input', event => {
+    if (event.target === content) renderPhotos();
     updateShareText();
     scheduleBackup();
   });
@@ -138,7 +246,10 @@
       return;
     }
     saveBackup();
+    const usedFields = new Set(imageTags().map(match => match[1].trim()));
+    for (const input of fileInputs.children) input.disabled = !usedFields.has(input.name);
   });
   window.addEventListener('pagehide', saveBackup);
   updateShareText();
+  renderPhotos();
 })();
