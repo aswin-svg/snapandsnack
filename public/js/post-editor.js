@@ -253,7 +253,7 @@
       const doc = document.implementation.createHTMLDocument('Unsaved post preview');
       const stylesheet = doc.createElement('link');
       stylesheet.rel = 'stylesheet';
-      stylesheet.href = '/css/style.css?v=focus-and-motion';
+      stylesheet.href = new URL('/css/style.css?v=focus-and-motion', document.baseURI).href;
       doc.head.appendChild(stylesheet);
       const main = doc.createElement('main');
       main.className = 'post-layout-container magazine-wrap';
