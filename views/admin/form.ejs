@@ -6,10 +6,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= post ? 'Edit Post' : 'New Post' %> — Snap & Snack Admin</title>
   <link rel="stylesheet" href="/css/style.css?v=focus-and-motion">
-  <link rel="stylesheet" href="/css/studio.css?v=editor-gallery-preview">
+  <link rel="stylesheet" href="/css/studio.css?v=scheduled-publication">
 </head>
 <body class="studio">
   <%- include('sidebar', { studioPage: 'editor' }) %>
+  <% const scheduled = post?.status === 'scheduled'; %>
+  <% const unpublished = !post || post.status === 'draft' || scheduled; %>
   <main class="studio-main">
     <header class="studio-header">
       <div>
@@ -18,9 +20,9 @@
       </div>
       <% if (post) { %>
         <div class="studio-actions">
-          <span class="studio-count"><%= post.status === 'draft' ? 'Draft' : 'Published' %></span>
-          <a class="btn btn-outline btn-sm" href="<%= post.status === 'draft' ? '/admin/preview/' + post.id : '/post/' + encodeURIComponent(post.slug) %>" target="_blank" rel="noopener">
-            <%= post.status === 'draft' ? 'Preview saved draft ↗' : 'View published post ↗' %>
+          <span class="studio-count"><%= scheduled ? 'Scheduled' : unpublished ? 'Draft' : 'Published' %></span>
+          <a class="btn btn-outline btn-sm" href="<%= unpublished ? '/admin/preview/' + post.id : '/post/' + encodeURIComponent(post.slug) %>" target="_blank" rel="noopener">
+            <%= unpublished ? (scheduled ? 'Preview scheduled post ↗' : 'Preview saved draft ↗') : 'View published post ↗' %>
           </a>
         </div>
       <% } %>
@@ -30,6 +32,7 @@
     <form method="POST" action="<%= (post ? '/admin/edit/' + post.id : '/admin/new') + '?_csrf=' + encodeURIComponent(csrfToken) %>"
       enctype="multipart/form-data" class="studio-editor" id="post-form" data-editor-id="<%= post ? post.id : 'new' %>">
       <input type="hidden" name="backupRevision">
+      <% if (scheduled) { %><input type="hidden" name="previousSchedule" value="<%= post.scheduledAt %>"><% } %>
       <div class="editor-recovery" id="editor-recovery" hidden>
         <p id="editor-recovery-message"></p>
         <button type="button" id="editor-restore" class="btn btn-outline btn-sm">Restore text</button>
@@ -114,13 +117,23 @@
         </div>
       </div>
       <div class="studio-editor-actions">
-        <p id="editor-save-status" class="editor-status" role="status">Use Save as draft or Publish post to save to the site.</p>
+        <p id="editor-save-status" class="editor-status" role="status">Choose how to save the post.</p>
         <div class="studio-actions">
           <a href="/admin" class="btn btn-outline">Cancel</a>
-          <button type="submit" name="action" value="draft" class="btn btn-outline">Save as draft</button>
-          <button type="submit" name="action" value="publish" class="btn btn-accent"><%= post?.status === 'published' ? 'Update post' : 'Publish post' %></button>
+          <button type="submit" name="action" value="draft" class="btn btn-outline"><%= scheduled ? 'Move to draft' : 'Save as draft' %></button>
+          <button type="submit" name="action" value="publish" class="btn btn-accent"><%= unpublished ? 'Publish now' : 'Update post' %></button>
         </div>
       </div>
+      <% if (unpublished) { %>
+        <details class="studio-panel editor-schedule" <%= scheduled ? 'open' : '' %>>
+          <summary>Schedule publication</summary>
+          <div class="editor-schedule-controls">
+            <label for="post-scheduled-at">Publication date and time <span class="form-hint">Nepal time (UTC+05:45)</span></label>
+            <input type="datetime-local" id="post-scheduled-at" name="scheduledAt" value="<%= scheduled ? nepalDateTimeInput(post.scheduledAt) : '' %>">
+            <button type="submit" name="action" value="schedule" class="btn btn-accent"><%= scheduled ? 'Reschedule' : 'Schedule post' %></button>
+          </div>
+        </details>
+      <% } %>
     </form>
     <dialog id="editor-gallery" class="editor-dialog" aria-labelledby="editor-gallery-heading">
       <header class="studio-actions"><h2 id="editor-gallery-heading">Choose a gallery photo</h2>

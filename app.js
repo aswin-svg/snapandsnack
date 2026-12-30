@@ -116,8 +116,10 @@ if (USE_MONGO) {
     category: String, tags: [String], image: String,
     date: String, slug: String, status: String,
     pinned: Boolean, views: Number, comments: Array,
-    metaTitle: String, metaDescription: String, editedAt: Number
+    metaTitle: String, metaDescription: String, editedAt: Number, scheduledAt: Number
   });
+
+  PostSchema.index({ status: 1, scheduledAt: 1 });
 
   const GallerySchema = new mongoose.Schema({
     id: Number, src: String, caption: String, date: String,
@@ -419,6 +421,65 @@ function slugify(text) {
 function formatDate(d) {
   return new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 }
+const unpublishedStatuses = ['draft', 'scheduled'];
+const isPublicPost = post => !unpublishedStatuses.includes(post.status);
+const nepalOffset = 345 * 60 * 1000;
+app.locals.nepalDateTimeInput = timestamp => new Date(timestamp + nepalOffset).toISOString().slice(0, 16);
+app.locals.nepalDateTime = timestamp => new Date(timestamp).toLocaleString('en-NP', {
+  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kathmandu'
+}) + ' NPT';
+
+function publicationSettings(body) {
+  if (body.action !== 'schedule') {
+    return { status: body.action === 'draft' ? 'draft' : 'published', scheduledAt: null };
+  }
+  const value = body.scheduledAt;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  const time = Date.parse(value + '+05:45');
+  if (!Number.isFinite(time) || time <= Date.now() || app.locals.nepalDateTimeInput(time) !== value) return null;
+  return { status: 'scheduled', scheduledAt: time };
+}
+
+const publishedSchedule = scheduledAt => ({
+  status: 'published',
+  scheduledAt: null,
+  date: new Date(scheduledAt).toLocaleDateString('en-US', {
+    year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Kathmandu'
+  })
+});
+
+async function publishDuePosts(now) {
+  if (USE_MONGO) {
+    const due = await Post.find({ status: 'scheduled', scheduledAt: { $lte: now } }).select('_id scheduledAt').lean();
+    await Promise.all(due.map(({ _id, scheduledAt }) => Post.updateOne(
+      { _id, status: 'scheduled', scheduledAt }, { $set: publishedSchedule(scheduledAt) }
+    )));
+    return;
+  }
+  const db = readDB();
+  const due = db.posts.filter(post => post.status === 'scheduled' && Number.isFinite(post.scheduledAt) && post.scheduledAt <= now);
+  for (const post of due) Object.assign(post, publishedSchedule(post.scheduledAt));
+  if (due.length) writeDB(db);
+}
+
+let scheduleCheck;
+let nextScheduleCheck = 0;
+function checkPublicationSchedule() {
+  if (scheduleCheck) return scheduleCheck;
+  const now = Date.now();
+  if (now < nextScheduleCheck) return;
+  nextScheduleCheck = now + 15000;
+  scheduleCheck = publishDuePosts(now).finally(() => { scheduleCheck = null; });
+  return scheduleCheck;
+}
+
+// Catch up before serving dynamic pages, including when the host wakes from idle.
+app.use(async (req, res, next) => {
+  try { await checkPublicationSchedule(); }
+  catch (err) { console.error('Scheduled publication check failed:', err.name); }
+  next();
+});
+
 function processInlineImages(content, files) {
   if (!files || files.length === 0) return content;
   let result = content;
@@ -481,7 +542,7 @@ app.get('/', async (req, res, next) => {
     let posts, latestPhotos;
     if (USE_MONGO) {
       const [recentPosts, featured, newest] = await Promise.all([
-        Post.find({ status: { $ne: 'draft' } }).sort({ id: -1 }).limit(3)
+        Post.find({ status: { $nin: unpublishedStatuses } }).sort({ id: -1 }).limit(3)
           .select('slug title category date image content').lean(),
         Gallery.find({ featured: true }).lean(),
         Gallery.find().sort({ id: -1 }).limit(4).lean()
@@ -490,7 +551,7 @@ app.get('/', async (req, res, next) => {
       latestPhotos = selectHomepagePhotos(featured, newest);
     } else {
       const db = readDB();
-      posts = db.posts.filter(p => p.status !== 'draft').reverse().slice(0, 3);
+      posts = db.posts.filter(p => isPublicPost(p)).reverse().slice(0, 3);
       const newest = [...db.gallery].sort((a, b) => b.id - a.id);
       latestPhotos = selectHomepagePhotos(newest.filter(photo => photo.featured === true), newest);
     }
@@ -504,10 +565,10 @@ async function renderBlog(req, res, next, topic = null) {
     const search = cleanText(req.query.search, 200);
     const terms = search.toLowerCase().split(/\s+/).filter(Boolean);
     const published = USE_MONGO
-      ? await Post.find(category ? { status: { $ne: 'draft' }, category } : { status: { $ne: 'draft' } }).sort({ id: -1 })
-      : readDB().posts.filter(post => post.status !== 'draft').reverse();
+      ? await Post.find(category ? { status: { $nin: unpublishedStatuses }, category } : { status: { $nin: unpublishedStatuses } }).sort({ id: -1 })
+      : readDB().posts.filter(post => isPublicPost(post)).reverse();
     const categories = category && USE_MONGO
-      ? await Post.distinct('category', { status: { $ne: 'draft' } })
+      ? await Post.distinct('category', { status: { $nin: unpublishedStatuses } })
       : [...new Set(published.map(post => post.category))];
     const posts = published.filter(post => {
       if (category && post.category !== category) return false;
@@ -548,8 +609,8 @@ app.get(['/places', '/places/:slug'], async (req, res, next) => {
   const place = places.find(destination => destination.slug === req.params.slug);
   if (req.params.slug && !place) return next();
   const posts = USE_MONGO
-    ? await Post.find({ status: { $ne: 'draft' } }).select('id title slug category tags image date').sort({ id: -1 }).lean()
-    : readDB().posts.filter(post => post.status !== 'draft').sort((a, b) => b.id - a.id);
+    ? await Post.find({ status: { $nin: unpublishedStatuses } }).select('id title slug category tags image date').sort({ id: -1 }).lean()
+    : readDB().posts.filter(post => isPublicPost(post)).sort((a, b) => b.id - a.id);
   const search = place ? '' : cleanText(req.query.search, 100);
   const query = search.toLowerCase();
   const destinations = (place ? [place] : places).map(destination => {
@@ -599,29 +660,29 @@ app.get('/post/:slug', async (req, res, next) => {
   try {
     let post, candidates, categoryCounts;
     if (USE_MONGO) {
-      post = await Post.findOne({ slug: req.params.slug, status: { $ne: 'draft' } });
+      post = await Post.findOne({ slug: req.params.slug, status: { $nin: unpublishedStatuses } });
       if (!post) return res.status(404).render('404');
       post.views = (post.views || 0) + 1;
       await post.save();
-      candidates = await Post.find({ slug: { $ne: post.slug }, status: { $ne: 'draft' } })
+      candidates = await Post.find({ slug: { $ne: post.slug }, status: { $nin: unpublishedStatuses } })
         .select('id slug title category tags image date').lean();
       categoryCounts = {
-        Travel: await Post.countDocuments({ category: 'Travel', status: { $ne: 'draft' } }),
-        Food: await Post.countDocuments({ category: 'Food', status: { $ne: 'draft' } }),
-        Lifestyle: await Post.countDocuments({ category: 'Lifestyle', status: { $ne: 'draft' } })
+        Travel: await Post.countDocuments({ category: 'Travel', status: { $nin: unpublishedStatuses } }),
+        Food: await Post.countDocuments({ category: 'Food', status: { $nin: unpublishedStatuses } }),
+        Lifestyle: await Post.countDocuments({ category: 'Lifestyle', status: { $nin: unpublishedStatuses } })
       };
     } else {
       const db = readDB();
-      post = db.posts.find(p => p.slug === req.params.slug && p.status !== 'draft');
+      post = db.posts.find(p => p.slug === req.params.slug && isPublicPost(p));
       if (!post) return res.status(404).render('404');
       if (!post.comments) post.comments = [];
       post.views = (post.views || 0) + 1;
       writeDB(db);
-      candidates = db.posts.filter(p => p.status !== 'draft');
+      candidates = db.posts.filter(p => isPublicPost(p));
       categoryCounts = {
-        Travel: db.posts.filter(p => p.category === 'Travel' && p.status !== 'draft').length,
-        Food: db.posts.filter(p => p.category === 'Food' && p.status !== 'draft').length,
-        Lifestyle: db.posts.filter(p => p.category === 'Lifestyle' && p.status !== 'draft').length
+        Travel: db.posts.filter(p => p.category === 'Travel' && isPublicPost(p)).length,
+        Food: db.posts.filter(p => p.category === 'Food' && isPublicPost(p)).length,
+        Lifestyle: db.posts.filter(p => p.category === 'Lifestyle' && isPublicPost(p)).length
       };
     }
     const recommendations = relatedPosts(post, candidates);
@@ -651,7 +712,7 @@ app.post('/post/:slug/comment', commentLimiter, csrfProtection, async (req, res)
   }
   try {
     if (USE_MONGO) {
-      const post = await Post.findOne({ slug: req.params.slug, status: { $ne: 'draft' } });
+      const post = await Post.findOne({ slug: req.params.slug, status: { $nin: unpublishedStatuses } });
       if (!post) return res.redirect('/');
       if (!post.comments) post.comments = [];
       post.comments.push({ id: Date.now(), name: name.trim(), email: email ? email.trim() : '', comment: comment.trim(), date: formatDate(new Date()), approved: false });
@@ -668,7 +729,7 @@ app.post('/post/:slug/comment', commentLimiter, csrfProtection, async (req, res)
       );
     } else {
       const db = readDB();
-      const post = db.posts.find(p => p.slug === req.params.slug && p.status !== 'draft');
+      const post = db.posts.find(p => p.slug === req.params.slug && isPublicPost(p));
       if (!post) return res.redirect('/');
       if (!post.comments) post.comments = [];
       post.comments.push({ id: Date.now(), name: name.trim(), email: email ? email.trim() : '', comment: comment.trim(), date: formatDate(new Date()), approved: false });
@@ -728,8 +789,8 @@ app.get('/gallery', async (req, res, next) => {
 
 app.get('/tags', async (req, res) => {
   const posts = USE_MONGO
-    ? await Post.find({ status: { $ne: 'draft' } })
-    : readDB().posts.filter(p => p.status !== 'draft');
+    ? await Post.find({ status: { $nin: unpublishedStatuses } })
+    : readDB().posts.filter(p => isPublicPost(p));
   const tagMap = Object.create(null);
   posts.forEach(post => {
     (post.tags || []).forEach(tag => {
@@ -742,8 +803,8 @@ app.get('/tags', async (req, res) => {
 
 app.get('/tags/:tag', async (req, res) => {
   const allPosts = USE_MONGO
-    ? await Post.find({ status: { $ne: 'draft' } })
-    : readDB().posts.filter(p => p.status !== 'draft');
+    ? await Post.find({ status: { $nin: unpublishedStatuses } })
+    : readDB().posts.filter(p => isPublicPost(p));
   const tag = req.params.tag;
   const posts = allPosts.filter(p => (p.tags || []).includes(tag));
   if (posts.length === 0) return res.status(404).render('404');
@@ -752,8 +813,8 @@ app.get('/tags/:tag', async (req, res) => {
 
 app.get('/archive', async (req, res) => {
   const posts = USE_MONGO
-    ? await Post.find({ status: { $ne: 'draft' } }).sort({ id: -1 })
-    : readDB().posts.filter(p => p.status !== 'draft').reverse();
+    ? await Post.find({ status: { $nin: unpublishedStatuses } }).sort({ id: -1 })
+    : readDB().posts.filter(p => isPublicPost(p)).reverse();
   const archive = {};
   posts.forEach(post => {
     const date = new Date(post.id);
@@ -841,8 +902,8 @@ app.get('/privacy', (req, res) => res.render('privacy'));
 app.get('/terms',   (req, res) => res.render('terms'));
 app.get('/about', async (req, res) => {
   const posts = USE_MONGO
-    ? await Post.find({ status: { $ne: 'draft' } }).select('id title slug category image pinned').sort({ id: -1 }).lean()
-    : readDB().posts.filter(post => post.status !== 'draft').sort((a, b) => b.id - a.id);
+    ? await Post.find({ status: { $nin: unpublishedStatuses } }).select('id title slug category image pinned').sort({ id: -1 }).lean()
+    : readDB().posts.filter(post => isPublicPost(post)).sort((a, b) => b.id - a.id);
   const picks = topics.map(topic => {
     const matching = posts.filter(post => post.category === topic.name);
     return matching.find(post => post.pinned) || matching[0];
@@ -997,23 +1058,25 @@ app.get('/admin/logout', (req, res) => { req.session.destroy(); res.redirect('/a
 
 app.get('/admin', requireLogin, async (req, res, next) => {
   try {
-    let posts, drafts, photoCount, unreadMessages;
+    let posts, drafts, scheduled, photoCount, unreadMessages;
     if (USE_MONGO) {
-      posts    = await Post.find({ status: { $ne: 'draft' } }).sort({ id: -1 });
+      posts    = await Post.find({ status: { $nin: unpublishedStatuses } }).sort({ id: -1 });
       drafts   = await Post.find({ status: 'draft' }).sort({ id: -1 });
+      scheduled = await Post.find({ status: 'scheduled' }).sort({ scheduledAt: 1 });
       photoCount = await Gallery.countDocuments();
       unreadMessages = await Message.countDocuments({ read: false });
     } else {
       const db = readDB();
-      posts    = db.posts.filter(p => p.status !== 'draft').reverse();
+      posts    = db.posts.filter(p => isPublicPost(p)).reverse();
       drafts   = db.posts.filter(p => p.status === 'draft').reverse();
+      scheduled = db.posts.filter(p => p.status === 'scheduled').sort((a, b) => a.scheduledAt - b.scheduledAt);
       photoCount = db.gallery.length;
       unreadMessages = (db.messages || []).filter(m => !m.read).length;
     }
     drafts.sort((a, b) => (b.editedAt || b.id) - (a.editedAt || a.id));
     const editorSave = req.session.editorSave;
     delete req.session.editorSave;
-    res.render('admin/dashboard', { posts, drafts, photoCount, unreadMessages, editorSave });
+    res.render('admin/dashboard', { posts, drafts, scheduled, photoCount, unreadMessages, editorSave });
   } catch (err) { next(err); }
 });
 
@@ -1050,7 +1113,7 @@ function finishEditorSave(req, res, editorId) {
   req.session.editorSave = {
     editorId,
     revision: /^[a-z0-9-]+$/i.test(revision) ? revision : '',
-    draft: req.body.action === 'draft'
+    status: req.body.action === 'schedule' ? 'scheduled' : req.body.action === 'draft' ? 'draft' : 'published'
   };
   res.redirect(303, '/admin');
 }
@@ -1065,8 +1128,8 @@ app.get('/admin/preview/:id', requireLogin, async (req, res, next) => {
     const id = Number(req.params.id);
     if (!Number.isSafeInteger(id)) return res.status(404).render('404');
     const post = USE_MONGO
-      ? await Post.findOne({ id, status: 'draft' })
-      : readDB().posts.find(p => p.id === id && p.status === 'draft');
+      ? await Post.findOne({ id, status: { $in: unpublishedStatuses } })
+      : readDB().posts.find(p => p.id === id && !isPublicPost(p));
     if (!post) return res.status(404).render('404');
     renderPost(res, post, { isPreview: true });
   } catch (err) {
@@ -1075,7 +1138,7 @@ app.get('/admin/preview/:id', requireLogin, async (req, res, next) => {
 });
 
 app.post('/admin/new', requireLogin, uploadPost.any(), verifyImageUploads, async (req, res) => {
-  const action = req.body.action;
+  const publication = publicationSettings(req.body);
   const title = cleanText(req.body.title, 160);
   let content = cleanText(req.body.content, 100000);
   const category = cleanText(req.body.category, 50);
@@ -1083,6 +1146,10 @@ app.post('/admin/new', requireLogin, uploadPost.any(), verifyImageUploads, async
   const metaTitle = cleanText(req.body.metaTitle, 70);
   const metaDescription = cleanText(req.body.metaDescription, 160);
   const files = req.files || [];
+  if (!publication) {
+    await Promise.all(files.map(file => removeUploadFile(file.path)));
+    return res.status(400).send('Choose a future publication date and time in Nepal time. Go back to continue editing.');
+  }
   if (!title || !content) {
     await Promise.all(files.map(file => removeUploadFile(file.path)));
     return res.render('admin/form', { post: null, error: 'Title and content are required.' });
@@ -1100,7 +1167,7 @@ app.post('/admin/new', requireLogin, uploadPost.any(), verifyImageUploads, async
       image: featuredFile ? featuredFile.uploadedSrc : galleryCover,
       editedAt: Date.now(),
       date: formatDate(new Date()), slug: slugify(title),
-      status: action === 'draft' ? 'draft' : 'published', comments: [],
+      ...publication, comments: [],
       metaTitle, metaDescription
     };
     if (USE_MONGO) {
@@ -1134,7 +1201,7 @@ app.get('/admin/edit/:id', requireLogin, async (req, res) => {
 });
 
 app.post('/admin/edit/:id', requireLogin, uploadPost.any(), verifyImageUploads, async (req, res, next) => {
-  const action = req.body.action;
+  const publication = publicationSettings(req.body);
   const title = cleanText(req.body.title, 160);
   let content = cleanText(req.body.content, 100000);
   const category = cleanText(req.body.category, 50);
@@ -1142,6 +1209,10 @@ app.post('/admin/edit/:id', requireLogin, uploadPost.any(), verifyImageUploads, 
   const metaTitle = cleanText(req.body.metaTitle, 70);
   const metaDescription = cleanText(req.body.metaDescription, 160);
   const files = req.files || [];
+  if (!publication) {
+    await Promise.all(files.map(file => removeUploadFile(file.path)));
+    return res.status(400).send('Choose a future publication date and time in Nepal time. Go back to continue editing.');
+  }
   if (!title || !content) {
     await Promise.all(files.map(file => removeUploadFile(file.path)));
     return res.status(400).send('Title and content are required. Go back to continue editing.');
@@ -1152,33 +1223,31 @@ app.post('/admin/edit/:id', requireLogin, uploadPost.any(), verifyImageUploads, 
     const featuredFile = files.find(f => f.fieldname === 'image');
     const inlineFiles  = files.filter(f => f.fieldname !== 'image');
     content = processInlineImages(content, inlineFiles);
+    const id = Number(req.params.id);
+    const data = {
+      title, content, category: category || 'Travel',
+      tags: tags ? tags.split(',').map(t => t.trim()).filter(Boolean) : [],
+      ...publication, metaTitle, metaDescription, editedAt: Date.now()
+    };
+    if (featuredFile || galleryCover) data.image = featuredFile?.uploadedSrc || galleryCover;
+    const previousSchedule = Number(req.body.previousSchedule);
+    const filter = { id };
+    if (publication.status === 'scheduled') filter.status = { $in: unpublishedStatuses };
+    if (previousSchedule && publication.status !== 'published') {
+      filter.status = 'scheduled';
+      filter.scheduledAt = previousSchedule;
+    }
     if (USE_MONGO) {
-      const post = await Post.findOne({ id: Number(req.params.id) });
-      if (!post) return res.redirect('/admin');
-      post.title    = title;
-      post.content  = content;
-      post.category = category || 'Travel';
-      post.tags     = tags ? tags.split(',').map(t => t.trim()).filter(Boolean) : [];
-            
-      post.status   = action === 'draft' ? 'draft' : 'published';
-      post.metaTitle = metaTitle;
-      post.metaDescription = metaDescription;
-      post.editedAt = Date.now();
-      if (featuredFile || galleryCover) post.image = featuredFile?.uploadedSrc || galleryCover;
-      await post.save();
+      const result = await Post.updateOne(filter, { $set: data });
+      if (!result.matchedCount) return res.status(409).send('The post status changed. Reopen it from the dashboard.');
     } else {
       const db = readDB();
-      const post = db.posts.find(p => p.id === Number(req.params.id));
-      if (!post) return res.redirect('/admin');
-      post.title    = title;
-      post.content  = content;
-      post.category = category || 'Travel';
-      post.tags     = tags ? tags.split(',').map(t => t.trim()).filter(Boolean) : [];
-      post.status   = action === 'draft' ? 'draft' : 'published';
-      post.metaTitle = metaTitle;
-      post.metaDescription = metaDescription;
-      post.editedAt = Date.now();
-      if (featuredFile || galleryCover) post.image = featuredFile?.uploadedSrc || galleryCover;
+      const post = db.posts.find(item => item.id === id);
+      if (!post || (publication.status === 'scheduled' && isPublicPost(post)) ||
+          (filter.scheduledAt && (post.status !== 'scheduled' || post.scheduledAt !== previousSchedule))) {
+        return res.status(409).send('The post status changed. Reopen it from the dashboard.');
+      }
+      Object.assign(post, data);
       writeDB(db);
     }
     finishEditorSave(req, res, String(Number(req.params.id)));
@@ -1194,13 +1263,30 @@ app.post('/admin/edit/:id', requireLogin, uploadPost.any(), verifyImageUploads, 
 
 app.post('/admin/publish/:id', requireLogin, async (req, res) => {
   if (USE_MONGO) {
-    await Post.findOneAndUpdate({ id: Number(req.params.id) }, { status: 'published' });
+    await Post.findOneAndUpdate({ id: Number(req.params.id) }, { status: 'published', scheduledAt: null });
   } else {
     const db = readDB();
     const post = db.posts.find(p => p.id === Number(req.params.id));
-    if (post) { post.status = 'published'; writeDB(db); }
+    if (post) { post.status = 'published'; post.scheduledAt = null; writeDB(db); }
   }
   res.redirect('/admin');
+});
+
+app.post('/admin/unschedule/:id', requireLogin, async (req, res) => {
+  const id = Number(req.params.id);
+  const scheduledAt = Number(req.body.scheduledAt);
+  const draft = { status: 'draft', scheduledAt: null, editedAt: Date.now() };
+  if (USE_MONGO) {
+    const result = await Post.updateOne({ id, status: 'scheduled', scheduledAt }, { $set: draft });
+    if (!result.matchedCount) return res.status(409).send('The schedule changed. Reopen the dashboard.');
+  } else {
+    const db = readDB();
+    const post = db.posts.find(item => item.id === id && item.status === 'scheduled' && item.scheduledAt === scheduledAt);
+    if (!post) return res.status(409).send('The schedule changed. Reopen the dashboard.');
+    Object.assign(post, draft);
+    writeDB(db);
+  }
+  res.redirect(303, '/admin');
 });
 
 app.post('/admin/pin/:id', requireLogin, async (req, res) => {
@@ -1435,8 +1521,8 @@ app.post('/admin/password', requireLogin, async (req, res) => {
 // ─── Sitemap & Robots ─────────────────────────────────────────────
 app.get('/sitemap.xml', async (req, res) => {
   const posts = USE_MONGO
-    ? await Post.find({ status: { $ne: 'draft' } }).select('slug title tags')
-    : readDB().posts.filter(p => p.status !== 'draft');
+    ? await Post.find({ status: { $nin: unpublishedStatuses } }).select('slug title tags')
+    : readDB().posts.filter(p => isPublicPost(p));
   const paths = ['/', '/blog', '/gallery', '/about', '/contact', '/tags', '/archive', ...topics.map(topic => '/topics/' + topic.slug)];
   paths.push('/places', ...places.filter(place => posts.some(post => matchesPlace(post, place))).map(place => '/places/' + place.slug));
   const urls = paths.concat(posts.filter(post => post.slug).map(post => postPath(post.slug)));
@@ -1486,6 +1572,9 @@ async function start() {
     const admin = await Admin.findOne({});
     if (!admin) await Admin.create(initialAdmin());
   }
+  setInterval(() => {
+    checkPublicationSchedule()?.catch(err => console.error('Scheduled publication check failed:', err.name));
+  }, 15000).unref();
   app.listen(PORT, () => {
     console.log('  ✅  Snap & Snack is live!');
     console.log('  🌍  Mode: ' + (USE_MONGO ? 'MongoDB' : 'Local JSON'));

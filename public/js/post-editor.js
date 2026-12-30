@@ -22,6 +22,8 @@
 
   const key = backupKey(form.dataset.editorId);
   const names = ['title', 'category', 'tags', 'metaTitle', 'metaDescription', 'content', 'galleryCover'];
+  const schedule = form.elements.namedItem('scheduledAt');
+  if (schedule) names.push('scheduledAt');
   const fields = () => Object.fromEntries(names.map(name => [name, form.elements.namedItem(name).value]));
   const initial = JSON.stringify(fields());
   const status = document.getElementById('editor-save-status');
@@ -404,6 +406,16 @@
   });
   form.addEventListener('change', scheduleBackup);
   form.addEventListener('submit', event => {
+    if (event.submitter?.value === 'schedule') {
+      const scheduled = Date.parse(schedule.value + '+05:45');
+      schedule.setCustomValidity(Number.isFinite(scheduled) && scheduled > Date.now()
+        ? '' : 'Choose a future date and time in Nepal time.');
+      if (!schedule.reportValidity()) {
+        event.preventDefault();
+        schedule.setCustomValidity('');
+        return;
+      }
+    }
     if (pending) {
       event.preventDefault();
       document.getElementById('editor-restore').focus();

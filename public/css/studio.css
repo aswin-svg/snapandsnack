@@ -119,3 +119,9 @@
 .editor-preview iframe[hidden] { display: none; }
 .editor-preview iframe.preview-mobile { width: min(100%, 390px); }
 .editor-preview button[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: 2px; }
+
+.editor-schedule { margin-top: 1rem; }
+.editor-schedule summary { cursor: pointer; font-weight: 700; }
+.editor-schedule-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; margin-top: .65rem; }
+.editor-schedule-controls label { flex-basis: 100%; }
+.editor-schedule-controls input { max-width: 100%; }

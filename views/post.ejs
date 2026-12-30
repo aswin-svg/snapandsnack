@@ -36,7 +36,7 @@
       <div class="post-lead">
       <% if (isPreview) { %>
         <a href="/admin/edit/<%= post.id %>" class="back-link">← Back to editing</a>
-        <p class="alert">Draft preview · Visible to signed-in admins</p>
+        <p class="alert"><%= post.status === 'scheduled' ? 'Scheduled post preview' : 'Draft preview' %> · Visible to signed-in admins</p>
       <% } else { %>
         <a href="/blog" class="back-link">← Back to blog</a>
       <% } %>

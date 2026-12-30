@@ -24,37 +24,46 @@
 
     <% if (editorSave) { %>
       <p class="studio-save-notice" role="status" data-editor-saved="<%= editorSave.editorId %>" data-revision="<%= editorSave.revision %>">
-        <%= editorSave.draft ? 'Draft saved to the site.' : 'Post published.' %>
+        <%= editorSave.status === 'scheduled' ? 'Post scheduled.' : editorSave.status === 'draft' || editorSave.draft ? 'Draft saved to the site.' : 'Post published.' %>
       </p>
     <% } %>
 
     <dl class="studio-stats">
       <div><dt>Published posts</dt><dd><%= posts.length %></dd></div>
       <div><dt>Drafts</dt><dd><%= drafts.length %></dd></div>
+      <div><dt>Scheduled posts</dt><dd><%= scheduled.length %></dd></div>
       <div><dt>Gallery photos</dt><dd><%= photoCount %></dd></div>
       <div><dt>Unread messages</dt><dd><%= unreadMessages %></dd></div>
       <div><dt>Total views</dt><dd><%= posts.reduce((total, post) => total + (post.views || 0), 0).toLocaleString('en-US') %></dd></div>
     </dl>
 
-    <% for (const section of [{ key: 'drafts', title: 'Continue editing', entries: drafts, draft: true }, { key: 'published', title: 'Published posts', entries: posts, draft: false }]) { %>
+    <% for (const section of [{ key: 'drafts', title: 'Continue editing', entries: drafts, draft: true }, { key: 'scheduled', title: 'Scheduled posts', entries: scheduled, draft: true, scheduled: true }, { key: 'published', title: 'Published posts', entries: posts, draft: false }]) { %>
       <section class="studio-panel" aria-labelledby="<%= section.key %>">
         <header class="studio-panel-header"><h2 id="<%= section.key %>"><%= section.title %></h2></header>
         <% if (!section.entries.length) { %>
-          <p class="studio-empty"><%= section.draft ? 'No drafts yet.' : 'No published posts yet.' %></p>
+          <p class="studio-empty"><%= section.scheduled ? 'No scheduled posts yet.' : section.draft ? 'No drafts yet.' : 'No published posts yet.' %></p>
         <% } else { %>
           <ul class="studio-list">
             <% for (const post of section.entries) { %>
               <li class="studio-entry">
                 <div class="studio-entry-title">
                   <a href="<%= section.draft ? '/admin/edit/' + post.id : '/post/' + encodeURIComponent(post.slug) %>"><%= post.title %></a>
-                  <p><%= post.category %> · <% if (section.draft && post.editedAt) { %>
+                  <p><%= post.category %> · <% if (section.scheduled) { %>
+                    <time datetime="<%= new Date(post.scheduledAt).toISOString() %>"><%= nepalDateTime(post.scheduledAt) %></time>
+                  <% } else if (section.draft && post.editedAt) { %>
                     Saved <time datetime="<%= new Date(post.editedAt).toISOString() %>"><%= new Date(post.editedAt).toLocaleString('en-NP', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kathmandu' }) %> NPT</time>
                   <% } else { %><%= post.date %><% } %><%= post.pinned && !section.draft ? ' · Pinned' : '' %></p>
                 </div>
                 <div class="studio-actions">
                   <% if (section.draft) { %><a href="/admin/preview/<%= post.id %>" class="btn btn-outline btn-sm">Preview</a><% } %>
-                  <a href="/admin/edit/<%= post.id %>" class="btn btn-outline btn-sm">Edit</a>
-                  <% if (section.draft) { %>
+                  <a href="/admin/edit/<%= post.id %>" class="btn btn-outline btn-sm"><%= section.scheduled ? 'Reschedule' : 'Edit' %></a>
+                  <% if (section.scheduled) { %>
+                    <form method="POST" action="/admin/unschedule/<%= post.id %>">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <input type="hidden" name="scheduledAt" value="<%= post.scheduledAt %>">
+                      <button type="submit" class="btn btn-outline btn-sm">Move to draft</button>
+                    </form>
+                  <% } else if (section.draft) { %>
                     <form method="POST" action="/admin/publish/<%= post.id %>">
                       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                       <button type="submit" class="btn btn-accent btn-sm">Publish</button>
