@@ -36,7 +36,7 @@
       <div><dt>Total views</dt><dd><%= posts.reduce((total, post) => total + (post.views || 0), 0).toLocaleString('en-US') %></dd></div>
     </dl>
 
-    <% for (const section of [{ key: 'drafts', title: 'Drafts', entries: drafts, draft: true }, { key: 'published', title: 'Published posts', entries: posts, draft: false }]) { %>
+    <% for (const section of [{ key: 'drafts', title: 'Continue editing', entries: drafts, draft: true }, { key: 'published', title: 'Published posts', entries: posts, draft: false }]) { %>
       <section class="studio-panel" aria-labelledby="<%= section.key %>">
         <header class="studio-panel-header"><h2 id="<%= section.key %>"><%= section.title %></h2></header>
         <% if (!section.entries.length) { %>
@@ -46,8 +46,10 @@
             <% for (const post of section.entries) { %>
               <li class="studio-entry">
                 <div class="studio-entry-title">
-                  <a href="<%= section.draft ? '/admin/preview/' + post.id : '/post/' + encodeURIComponent(post.slug) %>"><%= post.title %></a>
-                  <p><%= post.category %> · <%= post.date %><%= post.pinned && !section.draft ? ' · Pinned' : '' %></p>
+                  <a href="<%= section.draft ? '/admin/edit/' + post.id : '/post/' + encodeURIComponent(post.slug) %>"><%= post.title %></a>
+                  <p><%= post.category %> · <% if (section.draft && post.editedAt) { %>
+                    Saved <time datetime="<%= new Date(post.editedAt).toISOString() %>"><%= new Date(post.editedAt).toLocaleString('en-NP', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kathmandu' }) %> NPT</time>
+                  <% } else { %><%= post.date %><% } %><%= post.pinned && !section.draft ? ' · Pinned' : '' %></p>
                 </div>
                 <div class="studio-actions">
                   <% if (section.draft) { %><a href="/admin/preview/<%= post.id %>" class="btn btn-outline btn-sm">Preview</a><% } %>

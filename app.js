@@ -116,7 +116,7 @@ if (USE_MONGO) {
     category: String, tags: [String], image: String,
     date: String, slug: String, status: String,
     pinned: Boolean, views: Number, comments: Array,
-    metaTitle: String, metaDescription: String
+    metaTitle: String, metaDescription: String, editedAt: Number
   });
 
   const GallerySchema = new mongoose.Schema({
@@ -1010,6 +1010,7 @@ app.get('/admin', requireLogin, async (req, res, next) => {
       photoCount = db.gallery.length;
       unreadMessages = (db.messages || []).filter(m => !m.read).length;
     }
+    drafts.sort((a, b) => (b.editedAt || b.id) - (a.editedAt || a.id));
     const editorSave = req.session.editorSave;
     delete req.session.editorSave;
     res.render('admin/dashboard', { posts, drafts, photoCount, unreadMessages, editorSave });
@@ -1017,6 +1018,32 @@ app.get('/admin', requireLogin, async (req, res, next) => {
 });
 
 app.get('/admin/new', requireLogin, (req, res) => res.render('admin/form', { post: null, error: null }));
+
+app.get('/admin/editor/gallery', requireLogin, async (req, res, next) => {
+  try {
+    const photos = USE_MONGO ? await Gallery.find().sort({ id: -1 }).lean() : readDB().gallery;
+    res.set('Cache-Control', 'private, no-store').json(orderGallery(photos).map(({ id, src, caption, altText }) =>
+      ({ id, src, label: caption || altText || 'Gallery photo' })));
+  } catch (err) { next(err); }
+});
+
+app.post('/admin/editor/preview', requireLogin, express.json({ limit: '768kb' }), (req, res) => {
+  const content = cleanText(req.body?.content, 100000);
+  res.set('Cache-Control', 'private, no-store').json({ html: renderContent(content) });
+});
+
+async function selectedGalleryCover(value) {
+  if (!value) return null;
+  const id = Number(value);
+  if (!Number.isSafeInteger(id)) throw new Error('Invalid gallery photo.');
+  const photo = USE_MONGO ? await Gallery.findOne({ id }) : readDB().gallery.find(item => item.id === id);
+  if (!photo) {
+    const error = new Error('That gallery photo is no longer available. Choose another photo.');
+    error.code = 'GALLERY_PHOTO_MISSING';
+    throw error;
+  }
+  return photo.src;
+}
 
 function finishEditorSave(req, res, editorId) {
   const revision = cleanText(req.body.backupRevision, 80);
@@ -1061,6 +1088,7 @@ app.post('/admin/new', requireLogin, uploadPost.any(), verifyImageUploads, async
     return res.render('admin/form', { post: null, error: 'Title and content are required.' });
   }
   try {
+    const galleryCover = await selectedGalleryCover(req.body.galleryCover);
     await uploadImages(files, 'snapandsnacks-posts', 'uploads');
     const featuredFile = files.find(f => f.fieldname === 'image');
     const inlineFiles  = files.filter(f => f.fieldname !== 'image');
@@ -1069,7 +1097,8 @@ app.post('/admin/new', requireLogin, uploadPost.any(), verifyImageUploads, async
       id: Date.now(), title, content,
       category: category || 'Travel',
       tags: tags ? tags.split(',').map(t => t.trim()).filter(Boolean) : [],
-      image: featuredFile ? featuredFile.uploadedSrc : null,
+      image: featuredFile ? featuredFile.uploadedSrc : galleryCover,
+      editedAt: Date.now(),
       date: formatDate(new Date()), slug: slugify(title),
       status: action === 'draft' ? 'draft' : 'published', comments: [],
       metaTitle, metaDescription
@@ -1083,6 +1112,10 @@ app.post('/admin/new', requireLogin, uploadPost.any(), verifyImageUploads, async
     }
     finishEditorSave(req, res, 'new');
   } catch (err) {
+    if (err.code === 'GALLERY_PHOTO_MISSING') {
+      await Promise.all(files.map(file => removeUploadFile(file.path)));
+      return res.status(400).send(err.message);
+    }
     if (err.code === 'IMAGE_UPLOAD_FAILED') {
       return res.status(502).render('admin/form', { post: null, error: err.message });
     }
@@ -1114,6 +1147,7 @@ app.post('/admin/edit/:id', requireLogin, uploadPost.any(), verifyImageUploads, 
     return res.status(400).send('Title and content are required. Go back to continue editing.');
   }
   try {
+    const galleryCover = await selectedGalleryCover(req.body.galleryCover);
     await uploadImages(files, 'snapandsnacks-posts', 'uploads');
     const featuredFile = files.find(f => f.fieldname === 'image');
     const inlineFiles  = files.filter(f => f.fieldname !== 'image');
@@ -1129,7 +1163,8 @@ app.post('/admin/edit/:id', requireLogin, uploadPost.any(), verifyImageUploads, 
       post.status   = action === 'draft' ? 'draft' : 'published';
       post.metaTitle = metaTitle;
       post.metaDescription = metaDescription;
-      if (featuredFile) post.image = featuredFile.uploadedSrc;
+      post.editedAt = Date.now();
+      if (featuredFile || galleryCover) post.image = featuredFile?.uploadedSrc || galleryCover;
       await post.save();
     } else {
       const db = readDB();
@@ -1142,11 +1177,16 @@ app.post('/admin/edit/:id', requireLogin, uploadPost.any(), verifyImageUploads, 
       post.status   = action === 'draft' ? 'draft' : 'published';
       post.metaTitle = metaTitle;
       post.metaDescription = metaDescription;
-      if (featuredFile) post.image = featuredFile.uploadedSrc;
+      post.editedAt = Date.now();
+      if (featuredFile || galleryCover) post.image = featuredFile?.uploadedSrc || galleryCover;
       writeDB(db);
     }
     finishEditorSave(req, res, String(Number(req.params.id)));
   } catch (err) {
+    if (err.code === 'GALLERY_PHOTO_MISSING') {
+      await Promise.all(files.map(file => removeUploadFile(file.path)));
+      return res.status(400).send(err.message);
+    }
     if (err.code === 'IMAGE_UPLOAD_FAILED') return next(err);
     res.redirect('/admin');
   }

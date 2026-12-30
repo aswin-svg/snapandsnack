@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= post ? 'Edit Post' : 'New Post' %> — Snap & Snack Admin</title>
   <link rel="stylesheet" href="/css/style.css?v=focus-and-motion">
-  <link rel="stylesheet" href="/css/studio.css?v=inline-photo-replace">
+  <link rel="stylesheet" href="/css/studio.css?v=editor-gallery-preview">
 </head>
 <body class="studio">
   <%- include('sidebar', { studioPage: 'editor' }) %>
@@ -45,6 +45,8 @@
             <span id="editor-word-count"></span>
           </div>
           <div class="editor-toolbar">
+            <button type="button" id="open-editor-preview">Preview changes</button>
+            <button type="button" id="gallery-inline">Insert from gallery</button>
             <button type="button" onclick="insertTag('**','**')" aria-label="Bold" title="Bold"><b>B</b></button>
             <button type="button" onclick="insertTag('*','*')" aria-label="Italic" title="Italic"><i>I</i></button>
             <button type="button" onclick="insertTag('~~','~~')" aria-label="Strikethrough" title="Strikethrough"><s>S</s></button>
@@ -89,6 +91,8 @@
             <h2 id="share-heading">Image and sharing</h2>
             <label for="featured-image">Featured image <span class="form-hint">Up to 10 MB</span></label>
             <input type="file" id="featured-image" name="image" accept="image/jpeg,image/png,image/webp">
+            <input type="hidden" name="galleryCover">
+            <button type="button" id="gallery-cover" class="btn btn-outline btn-sm">Choose cover from gallery</button>
             <p class="editor-status" id="featured-image-status"></p>
             <figure class="editor-share-preview">
               <figcaption>Share preview</figcaption>
@@ -118,6 +122,24 @@
         </div>
       </div>
     </form>
+    <dialog id="editor-gallery" class="editor-dialog" aria-labelledby="editor-gallery-heading">
+      <header class="studio-actions"><h2 id="editor-gallery-heading">Choose a gallery photo</h2>
+        <form method="dialog"><button class="btn btn-outline btn-sm">Close</button></form>
+      </header>
+      <label for="editor-gallery-search">Search photos</label>
+      <input type="search" id="editor-gallery-search">
+      <p id="editor-gallery-status" role="status"></p>
+      <div id="editor-gallery-grid" class="editor-gallery-grid"></div>
+    </dialog>
+    <dialog id="editor-preview" class="editor-dialog editor-preview" aria-labelledby="editor-preview-heading">
+      <header class="studio-actions"><h2 id="editor-preview-heading">Unsaved preview</h2>
+        <button type="button" id="preview-desktop" class="btn btn-outline btn-sm" aria-pressed="true">Desktop</button>
+        <button type="button" id="preview-mobile" class="btn btn-outline btn-sm" aria-pressed="false">Mobile</button>
+        <form method="dialog"><button class="btn btn-outline btn-sm">Close</button></form>
+      </header>
+      <p id="editor-preview-status" role="status"></p>
+      <iframe id="editor-preview-frame" title="Unsaved post preview" sandbox></iframe>
+    </dialog>
   </main>
 
   <script>
