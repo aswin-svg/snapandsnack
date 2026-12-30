@@ -3,36 +3,77 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!banner) return;
   const measurementId = 'G-N9JTYL4795';
   const disableKey = 'ga-disable-' + measurementId;
+  const denied = {
+    analytics_storage: 'denied',
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied'
+  };
   let analyticsLoaded = false;
+
+  function gtag() {
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push(arguments);
+  }
+
+  window[disableKey] = true;
+  gtag('consent', 'default', denied);
 
   function enableAnalytics() {
     window[disableKey] = false;
+    gtag('consent', 'update', { ...denied, analytics_storage: 'granted' });
     if (analyticsLoaded) return;
     analyticsLoaded = true;
-    window.dataLayer = window.dataLayer || [];
-    function gtag() { window.dataLayer.push(arguments); }
     gtag('js', new Date());
-    gtag('config', measurementId);
+    gtag('config', measurementId, {
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false
+    });
     const script = document.createElement('script');
     script.async = true;
     script.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurementId;
     document.head.appendChild(script);
   }
 
+  function disableAnalytics() {
+    window[disableKey] = true;
+    if (analyticsLoaded) gtag('consent', 'update', denied);
+    for (const cookie of document.cookie.split(';')) {
+      const name = cookie.split('=', 1)[0].trim();
+      if (!/^_ga(?:_[A-Za-z0-9]+)?$/.test(name)) continue;
+      const expired = name + '=; Max-Age=0; Path=/';
+      document.cookie = expired;
+      document.cookie = expired + '; Domain=' + location.hostname;
+      if (location.hostname.endsWith('.snapandsnacks.com')) {
+        document.cookie = expired + '; Domain=snapandsnacks.com';
+      }
+    }
+  }
+
+  function applyPreference(choice) {
+    if (choice === 'accepted') enableAnalytics();
+    else disableAnalytics();
+    banner.classList.toggle('show', choice !== 'accepted' && choice !== 'declined');
+  }
+
   let preference;
   try { preference = localStorage.getItem('cookieConsent'); } catch {}
-  if (preference === 'accepted') enableAnalytics();
-  else if (preference !== 'declined') banner.classList.add('show');
+  applyPreference(preference);
 
   for (const button of banner.querySelectorAll('[data-cookie-choice]')) {
     button.addEventListener('click', () => {
       const choice = button.dataset.cookieChoice;
       try { localStorage.setItem('cookieConsent', choice); } catch {}
-      if (choice === 'accepted') enableAnalytics();
-      else window[disableKey] = true;
-      banner.classList.remove('show');
+      applyPreference(choice);
     });
   }
+
+  window.addEventListener('storage', event => {
+    if (event.storageArea === localStorage && (event.key === 'cookieConsent' || event.key === null)) {
+      applyPreference(event.newValue);
+    }
+  });
+
   document.getElementById('cookie-settings')?.addEventListener('click', () => {
     banner.classList.add('show');
     banner.querySelector('button').focus();
