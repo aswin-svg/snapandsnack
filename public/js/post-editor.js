@@ -240,7 +240,7 @@
     const values = fields();
     const cover = image.getAttribute('src');
     try {
-      const csrf = new URL(form.action).searchParams.get('_csrf');
+      const csrf = new URL(form.getAttribute('action'), document.baseURI).searchParams.get('_csrf');
       const response = await fetch('/admin/editor/preview?_csrf=' + encodeURIComponent(csrf), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
