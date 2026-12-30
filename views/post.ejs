@@ -71,6 +71,9 @@
       <div class="post-reading">
       <div class="post-body">
         <%- renderContent(post.content) %>
+        <% if (isTrekkingStory) { %>
+          <p>Explore more routes on the <a href="/nepal-trekking">Nepal Trekking page</a><% if (trekkingFollowup) { %>, or read <a href="/post/<%= encodeURIComponent(trekkingFollowup.slug) %>"><%= trekkingFollowup.title %></a><% } %>.</p>
+        <% } %>
         <% if (cuisineFollowup) { %>
           <p>For another taste of Nepali cooking, read my story about <a href="/post/<%= encodeURIComponent(cuisineFollowup.slug) %>">momo, Nepal’s favorite street food</a>.</p>
         <% } %>

@@ -96,6 +96,32 @@ const places = [
   { slug: 'bethanchowk', name: 'Bethanchowk', region: 'Kavrepalanchok', names: /\b(?:bethanchowk|bethanchwok)\b/i, description: 'Village life and a quieter route into the hills.' }
 ];
 
+const trekkingRoutes = [
+  {
+    name: 'Panch Pokhari',
+    region: 'Sindhupalchok',
+    slug: 'panch-pokhari-trek-from-kathmandu-my-three-day-trip-to-the-five-lakes-1798625142750',
+    description: 'A rough motorbike ride to Deurali, a night by the fire in Chokkar Danda, and a viewpoint overlooking all five lakes.',
+    details: [['Trip from Kathmandu', '3 days'], ['Walk started at', 'Deurali']]
+  },
+  {
+    name: 'Pikey Peak',
+    region: 'Lower Solukhumbu',
+    slug: 'pikey-peak-from-kathmandu-my-three-day-motorbike-and-trekking-trip-1798628459703',
+    description: 'Ride to Jhapre, walk to base camp, and see the Himalayan skyline from the summit after an overnight snowfall.',
+    details: [['Trip from Kathmandu', '3 days'], ['Walk started at', 'Jhapre'], ['What we spent', 'About NPR 12,000 for two']]
+  },
+  {
+    name: 'Annapurna Base Camp (ABC)',
+    region: 'Annapurna region',
+    description: 'From the Pokhara side, the trail leads through the Annapurna Sanctuary and past Machhapuchhre Base Camp.',
+    details: [['Base camp elevation', '4,130 m']],
+    guide: 'https://ntb.gov.np/en/top-trekking-destination-in-nepal-for-the-ultimate-himalayan-experience',
+    elevationSource: 'https://trade.ntb.gov.np/wp-content/uploads/2023/04/paradise-pokhara-booklet-2020.pdf#page=32'
+  }
+];
+const trekkingStorySlugs = trekkingRoutes.filter(route => route.slug).map(route => route.slug);
+
 function matchesPlace(post, place) {
   return [post.title, ...(post.tags || [])].some(value => place.names.test(value || ''));
 }
@@ -622,6 +648,16 @@ app.get(['/places', '/places/:slug'], async (req, res, next) => {
   if (place && !destinations.length) return next();
   res.render('places', { destinations, place, search });
 });
+app.get('/nepal-trekking', async (req, res) => {
+  const stories = USE_MONGO
+    ? await Post.find({ slug: { $in: trekkingStorySlugs }, status: { $nin: unpublishedStatuses } }).select('slug image').lean()
+    : readDB().posts.filter(post => isPublicPost(post) && trekkingStorySlugs.includes(post.slug));
+  const bySlug = new Map(stories.map(post => [post.slug, post]));
+  res.render('nepal-trekking', {
+    treks: trekkingRoutes.map(route => ({ ...route, story: bySlug.get(route.slug) }))
+  });
+});
+
 app.get('/topics/:slug', (req, res, next) => {
   const topic = topics.find(item => item.slug === req.params.slug);
   if (!topic) return next();
@@ -637,7 +673,7 @@ function renderPost(res, post, options) {
   const readTime = Math.max(1, Math.round(post.content.split(/\s+/).length / 200));
   res.render('post', {
     post, postUrl, readTime, renderContent, shareImageUrl: socialImageUrl(post.image),
-    related: [], generalRelated: [], cuisineFollowup: null, categoryCounts: null, pending: false, commentError: null,
+    related: [], generalRelated: [], cuisineFollowup: null, trekkingFollowup: null, isTrekkingStory: false, categoryCounts: null, pending: false, commentError: null,
     isPreview: false, ...options
   });
 }
@@ -689,12 +725,17 @@ app.get('/post/:slug', async (req, res, next) => {
     const cuisineFollowup = post.slug === 'nepali-famous-dish-around-the-world-1779437826211'
       ? recommendations.find(candidate => candidate.slug === 'momo-nepal-s-most-loved-street-food-1779714219921')
       : null;
-    const readNext = cuisineFollowup
-      ? [cuisineFollowup, ...recommendations.filter(candidate => candidate.slug !== cuisineFollowup.slug)]
+    const isTrekkingStory = trekkingStorySlugs.includes(post.slug);
+    const trekkingFollowup = isTrekkingStory
+      ? recommendations.find(candidate => trekkingStorySlugs.includes(candidate.slug))
+      : null;
+    const followup = cuisineFollowup || trekkingFollowup;
+    const readNext = followup
+      ? [followup, ...recommendations.filter(candidate => candidate.slug !== followup.slug)]
       : recommendations;
     renderPost(res, post, {
       related: recommendations.filter(candidate => candidate.category === post.category).slice(0, 2),
-      generalRelated: readNext.slice(0, 3), cuisineFollowup, categoryCounts, pending: req.query.pending === '1',
+      generalRelated: readNext.slice(0, 3), cuisineFollowup, trekkingFollowup, isTrekkingStory, categoryCounts, pending: req.query.pending === '1',
       commentError: req.query.commentError === 'invalid'
         ? 'Enter a name and comment within the length limits, and use a valid email address if you provide one.'
         : req.query.commentError === 'unavailable' ? 'Your comment could not be saved. Please try again.' : null
@@ -1523,7 +1564,7 @@ app.get('/sitemap.xml', async (req, res) => {
   const posts = USE_MONGO
     ? await Post.find({ status: { $nin: unpublishedStatuses } }).select('slug title tags')
     : readDB().posts.filter(p => isPublicPost(p));
-  const paths = ['/', '/blog', '/gallery', '/about', '/contact', '/tags', '/archive', ...topics.map(topic => '/topics/' + topic.slug)];
+  const paths = ['/', '/blog', '/nepal-trekking', '/gallery', '/about', '/contact', '/tags', '/archive', ...topics.map(topic => '/topics/' + topic.slug)];
   paths.push('/places', ...places.filter(place => posts.some(post => matchesPlace(post, place))).map(place => '/places/' + place.slug));
   const urls = paths.concat(posts.filter(post => post.slug).map(post => postPath(post.slug)));
   const entries = urls.map(url => '<url><loc>' + escapeHtml(siteOrigin + url) + '</loc></url>').join('\n');

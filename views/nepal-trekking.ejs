@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nepal Trekking — Snap &amp; Snacks</title>
+  <meta name="description" content="Compare Panch Pokhari, Pikey Peak, and Annapurna Base Camp. See where the walks start and read the full Panch Pokhari and Pikey Peak trip stories.">
+  <link rel="canonical" href="<%= siteUrl('/nepal-trekking') %>">
+  <link rel="stylesheet" href="/css/style.css?v=focus-and-motion">
+  <link rel="stylesheet" href="/css/magazine.css?v=forest-theme">
+  <link rel="stylesheet" href="/css/places.css">
+  <link rel="stylesheet" href="/css/nepal-trekking.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body class="magazine">
+  <%- include('partials/nav', { active: 'nepal-trekking' }) %>
+  <main class="magazine-wrap">
+    <header class="trekking-intro">
+      <h1>Nepal Trekking</h1>
+      <p>Five lakes in Sindhupalchok, a snowy summit in Solukhumbu, and a route into the Annapurna Sanctuary. Compare the treks and read the stories from the trail.</p>
+    </header>
+    <div class="places-grid trekking-grid">
+      <% for (const trek of treks) { %>
+        <article class="place-card trekking-card">
+          <% if (trek.story?.image) { %>
+            <img src="<%= trek.story.image %>" alt="<%= trek.name === 'Panch Pokhari' ? 'Lakes below the Panch Pokhari viewpoint' : 'Snow and Himalayan ridges at sunrise from Pikey Peak' %>" decoding="async"
+              <%- responsiveImageAttributes(trek.story.image, '(max-width: 640px) calc(100vw - 2rem), (max-width: 950px) 46vw, 386px') %>>
+          <% } %>
+          <div class="place-card-copy">
+            <p class="magazine-kicker"><%= trek.region %></p>
+            <h2><%= trek.name %></h2>
+            <p><%= trek.description %></p>
+            <dl>
+              <% for (const [label, value] of trek.details) { %>
+                <div><dt><%= label %></dt><dd><%= value %></dd></div>
+              <% } %>
+            </dl>
+            <% if (trek.story) { %>
+              <a class="place-card-link" href="/post/<%= encodeURIComponent(trek.story.slug) %>">Read the <%= trek.name %> story <span aria-hidden="true">↗</span></a>
+            <% } else if (trek.guide) { %>
+              <a class="place-card-link" href="<%= trek.guide %>">Read the Nepal Tourism Board guide <span aria-hidden="true">↗</span></a>
+              <a class="place-card-link" href="<%= trek.elevationSource %>">Base camp elevation source</a>
+            <% } %>
+          </div>
+        </article>
+      <% } %>
+    </div>
+  </main>
+  <%- include('partials/footer') %>
+  <script>
+    <%- include('partials/navigation-script') %>
+    <%- include('partials/cookie-script') %>
+  </script>
+  <%- include('partials/cookie-banner') %>
+</body>
+</html>

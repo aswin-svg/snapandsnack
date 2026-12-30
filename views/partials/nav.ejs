@@ -1,7 +1,7 @@
 <%
   const currentPage = typeof active === 'string' ? active : '';
   const currentSection = typeof section === 'string' ? section : currentPage;
-  const exploring = topics.some(topic => topic.slug === currentSection);
+  const exploring = currentSection === 'nepal-trekking' || topics.some(topic => topic.slug === currentSection);
   const home = currentPage === 'home';
   const links = [
     { key: 'places', url: '/places', label: 'Places' },
@@ -25,6 +25,7 @@
           <% for (const topic of topics) { %>
             <a href="/topics/<%= topic.slug %>"<% if (currentPage === topic.slug) { %> aria-current="page"<% } %>><%= topic.name %></a>
           <% } %>
+          <a href="/nepal-trekking"<% if (currentPage === 'nepal-trekking') { %> aria-current="page"<% } %>>Nepal Trekking</a>
         </div>
       </details>
       <% for (const link of links) { %>
