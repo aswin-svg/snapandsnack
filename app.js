@@ -10,6 +10,30 @@ const transporter = nodemailer.createTransport({
   }
 });
 
+async function sendResendEmail({ from, to, subject, html, idempotencyKey }) {
+  const headers = {
+    Authorization: 'Bearer ' + process.env.RESEND_API_KEY,
+    'Content-Type': 'application/json'
+  };
+  if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST', headers,
+      body: JSON.stringify({ from, to: [to], subject, html }),
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) {
+      console.error('Resend rejected the email. HTTP status:', response.status);
+      return;
+    }
+    const { id } = await response.json();
+    if (id) console.log('Resend accepted email:', id);
+    else console.error('Resend returned no email ID.');
+  } catch (err) {
+    console.error('Resend email failed:', err.name);
+  }
+}
+
 async function sendNotification(subject, html) {
   const { RESEND_API_KEY, NOTIFICATION_FROM, NOTIFICATION_TO, GMAIL_USER } = process.env;
   if (RESEND_API_KEY) {
@@ -17,24 +41,7 @@ async function sendNotification(subject, html) {
       console.warn('Email notification skipped: NOTIFICATION_FROM or NOTIFICATION_TO is missing.');
       return;
     }
-    try {
-      const response = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + RESEND_API_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from: NOTIFICATION_FROM, to: [NOTIFICATION_TO], subject, html }),
-        signal: AbortSignal.timeout(10000)
-      });
-      if (!response.ok) {
-        console.error('Resend rejected the email notification. HTTP status:', response.status);
-        return;
-      }
-      const { id } = await response.json();
-      if (id) console.log('Resend accepted email notification:', id);
-      else console.error('Resend returned no email ID.');
-    } catch (err) {
-      console.error('Resend notification failed:', err.name);
-    }
-    return;
+    return sendResendEmail({ from: NOTIFICATION_FROM, to: NOTIFICATION_TO, subject, html });
   }
   if (!GMAIL_USER) {
     console.warn('Email notification skipped: no email provider configured.');
@@ -904,11 +911,26 @@ app.get('/archive', async (req, res) => {
   res.render('archive', { archive });
 });
 
+function sendNewsletterWelcome(email) {
+  const from = process.env.NEWSLETTER_WELCOME_FROM?.trim();
+  if (!process.env.RESEND_API_KEY || !from || /@resend\.dev\b/i.test(from)) return;
+  const key = crypto.createHash('sha256').update(email.toLowerCase()).digest('hex');
+  return sendResendEmail({
+    from, to: email, subject: 'Welcome to Snap & Snacks!',
+    html: `<p>Hey, I’m Aswin. Thanks for joining Snap &amp; Snacks!</p>
+      <p>I’ll share travel stories from Nepal, memorable meals, and photos from the road.</p>
+      <p>Meanwhile, take a look at <a href="${escapeHtml(siteOrigin + '/blog')}">the latest stories</a>.</p>
+      <p>See you on the road,<br>Aswin</p>`,
+    idempotencyKey: 'newsletter-welcome/' + key
+  });
+}
+
 app.post('/newsletter', newsletterLimiter, csrfProtection, async (req, res) => {
   const email = cleanText(req.body?.email, 255);
   const respond = (status, message) => res.status(status).type('text').send(message);
   if (!isValidEmail(email)) return respond(400, 'Enter a valid email address.');
   try {
+    let subscribed = false;
     if (USE_MONGO) {
       const exists = await Message.findOne({ ...newsletterRecord, email });
       if (!exists) {
@@ -916,6 +938,7 @@ app.post('/newsletter', newsletterLimiter, csrfProtection, async (req, res) => {
           id: Date.now(), ...newsletterRecord, email,
           date: formatDate(new Date()), read: false
         });
+        subscribed = true;
         sendNotification(
           `📧 New newsletter subscriber!`,
           `<h2>New subscriber!</h2>
@@ -929,8 +952,10 @@ app.post('/newsletter', newsletterLimiter, csrfProtection, async (req, res) => {
       if (!db.newsletter.includes(email.trim())) {
         db.newsletter.push(email.trim());
         writeDB(db);
+        subscribed = true;
       }
     }
+    if (subscribed) sendNewsletterWelcome(email);
     return respond(200, 'Thanks! You’re on the newsletter list.');
   } catch (err) {
     return respond(503, 'Subscription is temporarily unavailable. Please try again.');
