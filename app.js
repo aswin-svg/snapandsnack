@@ -983,8 +983,17 @@ async function renderNewsletterDraft(req, res) {
   if (!post?.slug || !isPublicPost(post)) return res.sendStatus(404);
 
   const subject = post.title;
-  const excerpt = post.metaDescription || cleanText(String(post.content || '')
-    .replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '), 220);
+  const opening = String(post.metaDescription || post.content || '')
+    .replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  const sentences = new Intl.Segmenter('en', { granularity: 'sentence' }).segment(opening);
+  let excerpt = '';
+  for (const { segment } of sentences) {
+    const sentence = segment.trim();
+    const next = excerpt ? excerpt + ' ' + sentence : sentence;
+    if (next.length > 220 || !/[.!?]["'”’)]*$/.test(sentence)) break;
+    excerpt = next;
+  }
+  excerpt ||= 'Read the full story on Snap & Snacks.';
   const url = siteOrigin + postPath(post.slug);
   const html = '<h1>' + escapeHtml(subject) + '</h1><p>' + escapeHtml(excerpt) +
     '</p><p><a href="' + escapeHtml(url) + '">Read the story</a></p>';
