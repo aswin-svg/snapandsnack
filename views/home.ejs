@@ -12,90 +12,123 @@
   <meta property="og:description" content="A travel, food and lifestyle blog. Real stories, honest food reviews and photos from around the world.">
   <meta property="og:url" content="<%= siteUrl('/') %>">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="/css/style.css?v=focus-and-motion">
-  <link rel="stylesheet" href="/css/journal.css?v=homepage-refinements">
+  <link rel="stylesheet" href="/css/style.css?v=warm-palette-v1">
+  <link rel="stylesheet" href="/css/journal.css?v=warm-palette-v1">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body class="journal">
   <a class="journal-skip-link" href="#main-content">Skip to content</a>
   <%- include('partials/nav', { active: 'home' }) %>
-  <% const recent = posts.slice(0, 3); %>
-  <% const cover = '/gallery-uploads/rara2.JPG'; %>
+  <% const cover = '/gallery-uploads/1779434723522.jpg'; %>
   <main class="journal-main" id="main-content" tabindex="-1">
     <section class="journal-hero" aria-labelledby="journal-title">
       <div class="journal-cover">
-        <img src="<%= cover %>" alt="Rara Lake, Nepal"
+        <img src="<%= cover %>" alt="Himalayan peaks above green hills in Nepal"
           <%- responsiveImageAttributes(cover, '100vw', true) %>
           fetchpriority="high">
       </div>
       <div class="journal-intro">
-        <p class="journal-kicker">Travel · Food · Lifestyle</p>
-        <h1 id="journal-title">Good food.<br>Great places.</h1>
-        <p class="journal-description">Travel stories, favorite meals, and photographs from the road.</p>
-        <form class="journal-search" action="/blog" method="GET" role="search">
-          <input type="search" name="search" aria-label="Search stories" placeholder="Search places, food, and stories">
-          <button class="journal-button" type="submit">Search</button>
-        </form>
-        <a class="journal-featured-link" href="<%= recent.length ? '#recent-stories' : '/blog' %>">Explore stories <span aria-hidden="true"><%= recent.length ? '↓' : '↗' %></span></a>
+        <p class="journal-eyebrow">Travel · Food · Photography</p>
+        <h1 id="journal-title">Nepal, one trip and<br class="journal-hero-break"> one meal at a time.</h1>
+        <p class="journal-hero-description">Honest stories, street food and photographs from the road, written by Aswin.</p>
+        <div class="journal-actions">
+          <a class="journal-button" href="<%= posts.length ? '#recent-stories' : '/blog' %>">Explore stories <span aria-hidden="true">↓</span></a>
+          <a class="journal-button journal-ghost" href="/gallery">View gallery</a>
+        </div>
       </div>
+      <span class="journal-cover-location">The Himalayas, Nepal</span>
     </section>
 
-    <nav class="journal-topics" aria-label="Explore by topic">
-      <% for (const topic of topics) { %>
-        <a href="/topics/<%= topic.slug %>"><%= topic.name %> <span aria-hidden="true">↗</span></a>
+    <dl class="journal-stats" aria-label="Snap and Snacks in numbers">
+      <% for (const [label, count] of [['Stories', stats.stories], ['Places', stats.places], ['Treks', stats.treks], ['Photos', stats.photos]]) { %>
+        <div><dt><%= label %></dt><dd><%= count.toLocaleString('en-US') %></dd></div>
       <% } %>
-      <a href="/gallery">Photography <span aria-hidden="true">↗</span></a>
-    </nav>
+    </dl>
 
-    <% if (recent.length) { %>
-    <section class="journal-section" aria-labelledby="recent-stories">
-      <div class="journal-section-heading">
-        <h2 id="recent-stories">Recent stories</h2>
-        <a href="/blog">View all stories <span aria-hidden="true">↗</span></a>
-      </div>
-      <div class="journal-stories">
-        <% recent.forEach((post, index) => { %>
-          <article class="journal-story">
-            <% const href = '/post/' + encodeURIComponent(post.slug); %>
-            <% if (post.image) { %>
-              <a href="<%= href %>" class="journal-story-image" tabindex="-1" aria-hidden="true">
-                <img src="<%= post.image %>" alt="" loading="lazy" decoding="async"
-                  <%- responsiveImageAttributes(post.image, index === 0
-                    ? '(max-width: 760px) calc(100vw - 2rem), (max-width: 900px) calc(100vw - 4rem), (max-width: 1384px) 56vw, 735px'
-                    : '(max-width: 600px) calc(100vw - 2rem), (max-width: 900px) 46vw, (max-width: 1384px) 17vw, 228px') %>>
-              </a>
-            <% } %>
-            <div class="journal-story-body">
-              <p class="journal-story-meta"><%= post.category %> <span aria-hidden="true">·</span> <%= post.date %></p>
-              <h3><a href="<%= href %>"><%= post.title %></a></h3>
-              <p><%= post.content.replace(/\[image:[^\]]*\]/g, '').trim().slice(0, 120) %><%= post.content.length > 120 ? '…' : '' %></p>
-            </div>
-          </article>
-        <% }) %>
+    <section class="journal-section journal-introduction" aria-labelledby="journal-author">
+      <img src="/gallery-uploads/aswin.jpg" alt="Aswin" loading="lazy" decoding="async"
+        <%- responsiveImageAttributes('/gallery-uploads/aswin.jpg', '(max-width: 760px) 260px, 360px') %>>
+      <div>
+        <p class="journal-eyebrow">Hi, I’m Aswin</p>
+        <h2 id="journal-author">A traveller who eats first, asks questions later.</h2>
+        <p>I write about the places I explore in Nepal, the people I meet, and the meals I remember long after the trip. I bring my camera along for the views, the street food, and the little moments in between.</p>
+        <div class="journal-actions">
+          <a class="journal-button" href="/about">Read my story <span aria-hidden="true">→</span></a>
+          <a class="journal-text-action" href="/contact">Get in touch</a>
+        </div>
       </div>
     </section>
+
+    <% if (posts.length) { %>
+      <section class="journal-section" aria-labelledby="recent-stories">
+        <div class="journal-section-heading">
+          <h2 id="recent-stories">Latest stories</h2>
+          <a href="/blog">View all stories <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="journal-stories journal-stories--n<%= posts.length %>">
+          <% posts.forEach((post, index) => { %>
+            <%- include('partials/home-story', { post, compact: index > 0 && posts.length === 3, sizes: index === 0
+              ? '(max-width: 760px) calc(100vw - 2rem), (max-width: 1384px) 60vw, 810px'
+              : '(max-width: 760px) calc(100vw - 2rem), (max-width: 1384px) 18vw, 230px' }) %>
+          <% }) %>
+        </div>
+      </section>
     <% } %>
 
-    <section class="journal-section" aria-labelledby="journal-explore">
-      <div class="journal-section-heading"><h2 id="journal-explore">Food &amp; places</h2></div>
-      <div class="journal-discover">
-        <a href="/topics/food">
-          <img src="/uploads/dhal-bhat.jpg" alt="" loading="lazy" decoding="async"
-            <%- responsiveImageAttributes('/uploads/dhal-bhat.jpg', '(max-width: 600px) 100vw, 50vw') %>>
-          <span>Nepali food <span aria-hidden="true">↗</span></span>
-        </a>
-        <a href="/places">
-          <img src="/gallery-uploads/lumbini.jpg" alt="" loading="lazy" decoding="async">
-          <span>Explore places <span aria-hidden="true">↗</span></span>
-        </a>
+    <section class="journal-section" aria-labelledby="journal-topics">
+      <div class="journal-section-heading"><h2 id="journal-topics">Browse by topic</h2></div>
+      <div class="journal-topic-grid">
+        <% const topicTiles = [
+          { title: 'Travel', href: '/topics/travel', image: newestTravel?.image, note: 'Trips, trails and places to explore' },
+          { title: 'Food', href: '/topics/food', image: foodStories[0]?.image, note: 'Street food and favourite meals' },
+          { title: 'Nepal Trekking', href: '/nepal-trekking', image: trekPhoto, note: 'Routes and stories from the mountains' },
+          { title: 'Gallery', href: '/gallery', image: latestPhotos[0]?.src, note: 'Photographs from the road' }
+        ]; %>
+        <% for (const tile of topicTiles) { %>
+          <a class="journal-topic" href="<%= tile.href %>">
+            <% if (tile.image) { %>
+              <img src="<%= tile.image %>" alt="" loading="lazy" decoding="async"
+                <%- responsiveImageAttributes(tile.image, '(max-width: 900px) 48vw, 25vw') %>>
+            <% } %>
+            <div><h3><%= tile.title %></h3><p><%= tile.note %></p></div>
+          </a>
+        <% } %>
       </div>
     </section>
+
+    <section class="journal-section" aria-labelledby="journal-trekking">
+      <% if (trekPhoto) { %>
+        <div class="journal-trek-image">
+          <img src="<%= trekPhoto %>" alt="The Himalayan skyline from Pikey Peak" loading="lazy" decoding="async"
+            <%- responsiveImageAttributes(trekPhoto, '(max-width: 760px) calc(100vw - 2rem), (max-width: 1384px) 55vw, 740px', true) %>>
+        </div>
+      <% } %>
+      <div class="journal-trek-copy">
+        <h2 id="journal-trekking">Nepal Trekking</h2>
+        <p>From the five lakes of Panch Pokhari to a snowy sunrise on Pikey Peak. Compare the routes and read what it was like to walk them.</p>
+        <a class="journal-button journal-hero-button" href="/nepal-trekking">Explore the treks <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <% if (foodStories.length) { %>
+      <section class="journal-section" aria-labelledby="journal-food">
+        <div class="journal-section-heading">
+          <h2 id="journal-food">Nepali food</h2>
+          <a href="/topics/food">View food stories <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="journal-food">
+          <% for (const post of foodStories) { %>
+            <%- include('partials/home-story', { post, compact: false, sizes: '(max-width: 760px) 32vw, (max-width: 1384px) 20vw, 265px' }) %>
+          <% } %>
+        </div>
+      </section>
+    <% } %>
 
     <% if (latestPhotos.length) { %>
     <section class="journal-section" aria-labelledby="journal-photos">
       <div class="journal-section-heading">
         <h2 id="journal-photos">From the gallery</h2>
-        <a href="/gallery">Open gallery <span aria-hidden="true">↗</span></a>
+        <a href="/gallery">View gallery <span aria-hidden="true">↗</span></a>
       </div>
       <div class="journal-photos">
         <% latestPhotos.forEach(photo => { %>
@@ -109,18 +142,6 @@
       </div>
     </section>
     <% } %>
-
-    <section class="journal-section journal-author" aria-labelledby="journal-author">
-      <img src="/aswin-home.webp" width="416" height="416" alt="" loading="lazy" decoding="async">
-      <div>
-        <h2 id="journal-author">Meet Aswin</h2>
-        <p>Snap &amp; Snacks is my journal of places I’ve explored, meals I’ve loved, and moments I’ve photographed across Nepal and beyond.</p>
-        <div class="journal-author-links">
-          <a href="/about">About me</a>
-          <a href="/contact">Get in touch</a>
-        </div>
-      </div>
-    </section>
 
     <section class="journal-newsletter" aria-labelledby="journal-subscribe">
       <div>

@@ -126,7 +126,7 @@
   padding: clamp(.55rem, 3vw, 2rem);
   margin: 0;
   border: 0;
-  background: #101c1bed;
+  background: #1c1814ed;
   align-items: center;
   justify-content: center;
 }
@@ -145,7 +145,7 @@ body:has(.lightbox-overlay[open]) { overflow: hidden; }
 .lightbox-caption {
   width: 100%;
   max-width: none;
-  color: #f2f3ed;
+  color: #f6f0e6;
   font-size: .95rem;
   padding: .65rem 1rem;
   overflow-wrap: anywhere;

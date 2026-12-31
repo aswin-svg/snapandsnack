@@ -255,7 +255,7 @@
       const doc = document.implementation.createHTMLDocument('Unsaved post preview');
       const stylesheet = doc.createElement('link');
       stylesheet.rel = 'stylesheet';
-      stylesheet.href = new URL('/css/style.css?v=focus-and-motion', document.baseURI).href;
+      stylesheet.href = new URL('/css/style.css?v=warm-palette-v1', document.baseURI).href;
       doc.head.appendChild(stylesheet);
       const previewStyles = doc.createElement('style');
       previewStyles.textContent = '@media (max-width: 600px) { .post-lead .post-hero-img { height: clamp(180px, 56vw, 240px); min-height: 0; object-fit: cover; } }';

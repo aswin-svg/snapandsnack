@@ -1,0 +1,17 @@
+<% const href = '/post/' + encodeURIComponent(post.slug); %>
+<% const summary = (post.content || '').replace(/\[image:[^\]]*\]/g, '').split(/\r?\n/).find(line => line.trim() && !/^\s*#/.test(line))?.trim() || ''; %>
+<article class="journal-story">
+  <a href="<%= href %>">
+    <% if (post.image) { %>
+      <div class="journal-story-image">
+        <img src="<%= post.image %>" alt="" loading="lazy" decoding="async"
+          <%- responsiveImageAttributes(post.image, sizes) %>>
+      </div>
+    <% } %>
+    <div class="journal-story-body">
+      <p class="journal-story-meta"><%= post.category %> <span aria-hidden="true">·</span> <%= post.date %></p>
+      <h3><%= post.title %></h3>
+      <% if (summary && !compact) { %><p class="journal-story-summary"><%= summary.length > 140 ? summary.slice(0, 140).replace(/\s+\S*$/, '') + '…' : summary %></p><% } %>
+    </div>
+  </a>
+</article>

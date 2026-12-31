@@ -16,7 +16,7 @@
   isolation: isolate;
   display: flex;
   align-items: end;
-  background: #23423f;
+  background: #3b332d;
   min-height: clamp(240px, 30vw, 365px);
   overflow: hidden;
   border-radius: 1rem;
@@ -34,8 +34,8 @@
 .magazine-topic-cover::after {
   content: '';
   z-index: -1;
-  background: linear-gradient(90deg, #172e2cde, #172e2c70 48%, transparent 86%),
-    linear-gradient(0deg, #142a28aa, transparent 65%);
+  background: linear-gradient(90deg, #2a2420de, #2a242070 48%, transparent 86%),
+    linear-gradient(0deg, #1c1814aa, transparent 65%);
 }
 .magazine-topic-cover > div { padding: clamp(1.35rem, 4vw, 3.25rem); }
 .magazine-topic-cover h1, .magazine-article .post-header h1 {
@@ -46,7 +46,7 @@
   letter-spacing: -.045em;
   overflow-wrap: anywhere;
 }
-.magazine-topic-cover p { max-width: 36ch; margin-top: .6rem; color: #eef4ec; }
+.magazine-topic-cover p { max-width: 36ch; margin-top: .6rem; color: #f6f0e6; }
 .magazine-blog-heading { padding: .65rem 0 1rem; }
 .magazine-blog-heading h1 { font: 400 clamp(2.8rem, 7vw, 4.65rem)/1.05 var(--serif); letter-spacing: -.045em; }
 .magazine-blog-heading p { color: var(--magazine-muted); margin-top: .65rem; }
@@ -141,7 +141,7 @@
   .magazine .search-box input { flex: 1; min-width: 0; width: auto; }
   .magazine .magazine-cards, .magazine-article .related-section .magazine-cards { grid-template-columns: minmax(0, 1fr); }
   .magazine .post-card-img, .magazine .post-card-img-placeholder { height: clamp(160px, 55vw, 245px); }
-  .magazine-topic-cover::after { background: linear-gradient(0deg, #142a28e6, #142a284d 72%, transparent); }
+  .magazine-topic-cover::after { background: linear-gradient(0deg, #1c1814e6, #1c18144d 72%, transparent); }
 }
 
 .magazine-article .share-copy {

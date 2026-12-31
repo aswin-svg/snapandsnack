@@ -557,23 +557,42 @@ function selectHomepagePhotos(featured, newest) {
 
 app.get('/', async (req, res, next) => {
   try {
-    let posts, latestPhotos;
+    let posts, foodStories, newestTravel, trekStory, latestPhotos, storyCount, photoCount;
     if (USE_MONGO) {
-      const [recentPosts, featured, newest] = await Promise.all([
-        Post.find({ status: { $nin: unpublishedStatuses } }).sort({ id: -1 }).limit(3)
-          .select('slug title category date image content').lean(),
+      const visible = { status: { $nin: unpublishedStatuses } };
+      const fields = 'slug title category date image content';
+      const [recentPosts, food, travel, trek, featured, newest, publishedCount, galleryCount] = await Promise.all([
+        Post.find(visible).sort({ id: -1 }).limit(3).select(fields).lean(),
+        Post.find({ ...visible, category: 'Food' }).sort({ id: -1 }).limit(2).select(fields).lean(),
+        Post.findOne({ ...visible, category: 'Travel' }).sort({ id: -1 }).select('image').lean(),
+        Post.findOne({ ...visible, slug: trekkingStorySlugs[1] }).select('image content').lean(),
         Gallery.find({ featured: true }).lean(),
-        Gallery.find().sort({ id: -1 }).limit(4).lean()
+        Gallery.find().sort({ id: -1 }).limit(4).lean(),
+        Post.countDocuments(visible), Gallery.countDocuments()
       ]);
       posts = recentPosts;
+      foodStories = food;
+      newestTravel = travel;
+      storyCount = publishedCount;
+      photoCount = galleryCount;
+      trekStory = trek;
       latestPhotos = selectHomepagePhotos(featured, newest);
     } else {
       const db = readDB();
-      posts = db.posts.filter(p => isPublicPost(p)).reverse().slice(0, 3);
+      const published = db.posts.filter(isPublicPost).sort((a, b) => b.id - a.id);
+      posts = published.slice(0, 3);
+      newestTravel = published.find(post => post.category === 'Travel');
+      storyCount = published.length;
+      photoCount = db.gallery.length;
+      foodStories = published.filter(post => post.category === 'Food').slice(0, 2);
+      trekStory = published.find(post => post.slug === trekkingStorySlugs[1]);
       const newest = [...db.gallery].sort((a, b) => b.id - a.id);
       latestPhotos = selectHomepagePhotos(newest.filter(photo => photo.featured === true), newest);
     }
-    res.render('home', { posts, latestPhotos });
+    const trekPhoto = trekStory?.content?.match(/\[image:\s*(https:\/\/res\.cloudinary\.com\/[^\]\s]+)\]/g)?.at(-1)
+      ?.replace(/^\[image:\s*|\]$/g, '') || trekStory?.image;
+    res.render('home', { posts, foodStories, trekPhoto, newestTravel, latestPhotos,
+      stats: { stories: storyCount, photos: photoCount, places: places.length, treks: trekkingRoutes.length } });
   } catch (err) { next(err); }
 });
 

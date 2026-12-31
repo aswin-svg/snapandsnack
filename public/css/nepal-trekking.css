@@ -2,8 +2,8 @@
   padding: clamp(1.5rem, 6vw, 4rem);
   margin: 1rem 0 1.25rem;
   border-radius: 1rem;
-  background: #12392e;
-  color: #f6edda;
+  background: #2a2420;
+  color: #f6f0e6;
 }
 .trekking-intro-photo {
   position: relative;
@@ -18,7 +18,7 @@
 .trekking-intro-photo::after {
   content: '';
   z-index: -1;
-  background: linear-gradient(0deg, rgb(9 30 24 / .94), rgb(9 30 24 / .78) 43%, rgb(9 30 24 / .05) 85%);
+  background: linear-gradient(0deg, rgb(28 24 20 / .94), rgb(28 24 20 / .78) 43%, rgb(28 24 20 / .05) 85%);
 }
 .trekking-intro h1 { font: 400 clamp(2.5rem, 7vw, 5.2rem)/1 var(--serif); margin: 0 0 .65rem; color: inherit; }
 .trekking-intro p { max-width: 48ch; margin: 0; }
