@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Newsletter draft — Snap &amp; Snacks Admin</title>
+  <link rel="stylesheet" href="/css/style.css?v=warm-palette-v1">
+  <link rel="stylesheet" href="/css/studio.css?v=warm-palette-v1">
+</head>
+<body class="studio">
+  <%- include('sidebar', { studioPage: 'newsletter' }) %>
+  <main class="studio-main">
+    <header class="subscriber-header">
+      <h1>Newsletter draft</h1>
+      <a href="/admin" class="btn btn-outline">Back to dashboard</a>
+    </header>
+    <p>This preview is generated from the published post. The test goes only to your configured notification inbox.</p>
+    <% if (accepted) { %><p class="alert" role="status">Resend accepted your test email. Check your inbox for a subject starting with [Test].</p><% } %>
+    <% if (message) { %><p class="alert" role="alert"><%= message %></p><% } %>
+    <p><strong>Subject</strong> <%= subject %></p>
+    <article class="stat-card" aria-label="Email preview">
+      <%- html %>
+    </article>
+    <form method="post">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <p><button type="submit" class="btn" <%= canSend ? '' : 'disabled' %>>Send test to myself</button></p>
+    </form>
+    <% if (!canSend) { %><p>Configure the welcome sender, notification inbox and Resend API key in Render to send a test.</p><% } %>
+  </main>
+</body>
+</html>

@@ -29,6 +29,7 @@ async function sendResendEmail({ from, to, subject, html, idempotencyKey }) {
     const { id } = await response.json();
     if (id) console.log('Resend accepted email:', id);
     else console.error('Resend returned no email ID.');
+    return id;
   } catch (err) {
     console.error('Resend email failed:', err.name);
   }
@@ -973,6 +974,38 @@ app.get('/admin/newsletter', requireLogin, async (req, res) => {
   res.set('Cache-Control', 'private, no-store');
   res.render('admin/newsletter', { subscribers: await newsletterSubscribers(), removed: req.query.removed === '1' });
 });
+
+async function renderNewsletterDraft(req, res) {
+  const id = Number(req.params.id);
+  const post = USE_MONGO
+    ? await Post.findOne({ id })
+    : readDB().posts.find(candidate => candidate.id === id);
+  if (!post?.slug || !isPublicPost(post)) return res.sendStatus(404);
+
+  const subject = post.title;
+  const excerpt = post.metaDescription || cleanText(String(post.content || '')
+    .replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '), 220);
+  const url = siteOrigin + postPath(post.slug);
+  const html = '<h1>' + escapeHtml(subject) + '</h1><p>' + escapeHtml(excerpt) +
+    '</p><p><a href="' + escapeHtml(url) + '">Read the story</a></p>';
+  const from = process.env.NEWSLETTER_WELCOME_FROM?.trim();
+  const to = process.env.NOTIFICATION_TO?.trim();
+  const canSend = Boolean(from && to && process.env.RESEND_API_KEY && isValidEmail(to));
+  let message = '';
+  if (req.method === 'POST') {
+    const sent = canSend && await sendResendEmail({ from, to, subject: '[Test] ' + subject, html });
+    if (sent) return res.redirect(303, req.path + '?test=accepted');
+    res.status(502);
+    message = canSend ? 'The test email could not be sent. Try again.' : 'Test email settings are missing.';
+  }
+  res.render('admin/newsletter-draft', {
+    subject, html, canSend, message,
+    accepted: req.query.test === 'accepted'
+  });
+}
+
+app.get('/admin/newsletter/draft/:id', requireLogin, renderNewsletterDraft);
+app.post('/admin/newsletter/draft/:id', requireLogin, newsletterLimiter, renderNewsletterDraft);
 
 app.get('/admin/newsletter/export', requireLogin, async (req, res) => {
   const subscribers = await newsletterSubscribers();

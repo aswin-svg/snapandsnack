@@ -57,6 +57,9 @@
                 <div class="studio-actions">
                   <% if (section.draft) { %><a href="/admin/preview/<%= post.id %>" class="btn btn-outline btn-sm">Preview</a><% } %>
                   <a href="/admin/edit/<%= post.id %>" class="btn btn-outline btn-sm"><%= section.scheduled ? 'Reschedule' : 'Edit' %></a>
+                  <% if (!section.draft && post.slug) { %>
+                    <a href="/admin/newsletter/draft/<%= post.id %>" class="btn btn-outline btn-sm">Create newsletter draft</a>
+                  <% } %>
                   <% if (section.scheduled) { %>
                     <form method="POST" action="/admin/unschedule/<%= post.id %>">
                       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
