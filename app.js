@@ -11,8 +11,35 @@ const transporter = nodemailer.createTransport({
 });
 
 async function sendNotification(subject, html) {
-  console.log('📧 Attempting to send email...', process.env.GMAIL_USER ? 'Gmail configured' : 'NO GMAIL CONFIG');
-  if (!process.env.GMAIL_USER) return;
+  const { RESEND_API_KEY, NOTIFICATION_FROM, NOTIFICATION_TO, GMAIL_USER } = process.env;
+  if (RESEND_API_KEY) {
+    if (!NOTIFICATION_FROM || !NOTIFICATION_TO) {
+      console.warn('Email notification skipped: NOTIFICATION_FROM or NOTIFICATION_TO is missing.');
+      return;
+    }
+    try {
+      const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + RESEND_API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from: NOTIFICATION_FROM, to: [NOTIFICATION_TO], subject, html }),
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!response.ok) {
+        console.error('Resend rejected the email notification. HTTP status:', response.status);
+        return;
+      }
+      const { id } = await response.json();
+      if (id) console.log('Resend accepted email notification:', id);
+      else console.error('Resend returned no email ID.');
+    } catch (err) {
+      console.error('Resend notification failed:', err.name);
+    }
+    return;
+  }
+  if (!GMAIL_USER) {
+    console.warn('Email notification skipped: no email provider configured.');
+    return;
+  }
   try {
     await transporter.sendMail({
       from: '"Snap & Snacks" <' + process.env.GMAIL_USER + '>',
