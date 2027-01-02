@@ -5,36 +5,45 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Newsletter draft — Snap &amp; Snacks Admin</title>
   <link rel="stylesheet" href="/css/style.css?v=warm-palette-v1">
-  <link rel="stylesheet" href="/css/studio.css?v=warm-palette-v1">
+  <link rel="stylesheet" href="/css/studio.css?v=newsletter-layout-v1">
 </head>
 <body class="studio">
   <%- include('sidebar', { studioPage: 'newsletter' }) %>
-  <main class="studio-main">
-    <header class="subscriber-header">
+  <main class="studio-main newsletter-studio">
+    <header class="studio-header">
       <h1>Newsletter draft</h1>
       <a href="/admin" class="btn btn-outline">Back to dashboard</a>
     </header>
-    <p>This preview is generated from the published post. The test goes only to your configured notification inbox.</p>
     <% if (accepted) { %><p class="alert" role="status">Resend accepted your test email. Check your inbox for a subject starting with [Test].</p><% } %>
     <% if (draftUrl) { %><p class="alert" role="status">Draft saved. <a href="<%= draftUrl %>">Open in Resend</a></p><% } %>
     <% if (message) { %><p class="alert" role="alert"><%= message %></p><% } %>
-    <p><strong>Subject</strong> <%= subject %></p>
-    <article class="stat-card" aria-label="Email preview">
-      <%- html %>
-    </article>
-    <form method="post">
-      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <p><button type="submit" name="action" value="save-resend" class="btn" <%= canSave ? '' : 'disabled' %>>Save draft in Resend</button></p>
-      <p><button type="submit" name="action" value="test" class="btn" <%= canSend ? '' : 'disabled' %>>Send test to myself</button></p>
-    </form>
-    <% if (!canSend) { %><p>Configure the welcome sender, notification inbox and Resend API key in Render to send a test.</p><% } %>
+    <div class="newsletter-workspace">
+      <section class="newsletter-panel" aria-labelledby="newsletter-preview-heading">
+        <h2 id="newsletter-preview-heading">Email preview</h2>
+        <dl class="newsletter-subject">
+          <dt>Subject</dt>
+          <dd><%= subject %></dd>
+        </dl>
+        <div class="newsletter-email-body">
+          <%- html %>
+        </div>
+        <form method="post" class="newsletter-actions">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button type="submit" name="action" value="save-resend" class="btn btn-outline" <%= canSave ? '' : 'disabled' %>>Save draft in Resend</button>
+          <button type="submit" name="action" value="test" class="btn btn-outline" <%= canSend ? '' : 'disabled' %>>Send test to myself</button>
+        </form>
+        <p class="newsletter-help"><%= canSend
+          ? 'Test emails go to your notification inbox.'
+          : 'Configure the welcome sender, notification inbox and Resend API key in Render to send a test.' %></p>
+      </section>
 
-    <% if (broadcastUrl) { %>
-      <p class="alert" role="status">Resend accepted the broadcast. <a href="<%= broadcastUrl %>">View it in Resend</a>.</p>
-    <% } else if (canSave) { %>
-      <section aria-labelledby="recipient-heading">
+      <section class="newsletter-panel" aria-labelledby="recipient-heading">
         <h2 id="recipient-heading">Send to a segment</h2>
-        <form method="post">
+
+        <% if (broadcastUrl) { %>
+          <p class="alert" role="status">Resend accepted the broadcast. <a href="<%= broadcastUrl %>">View it in Resend</a>.</p>
+        <% } else if (canSave) { %>
+        <form method="post" class="newsletter-segment-form">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <label for="segmentId">Recipient segment</label>
           <select id="segmentId" name="segmentId" required>
@@ -43,26 +52,31 @@
               <option value="<%= segment.id %>" <%= recipientReview?.segment.id === segment.id ? 'selected' : '' %>><%= segment.name %></option>
             <% } %>
           </select>
-          <button type="submit" name="action" value="review-segment" class="btn btn-outline">Review recipients</button>
+          <button type="submit" name="action" value="review-segment" class="btn newsletter-primary">Review recipients</button>
         </form>
         <% if (recipientReview) { %>
-          <h3><%= recipientReview.segment.name %> · <%= recipientReview.recipients.length %> eligible <%= recipientReview.recipients.length === 1 ? 'recipient' : 'recipients' %></h3>
-          <% if (recipientReview.recipients.length) { %>
-            <ul>
-              <% for (const recipient of recipientReview.recipients) { %><li><%= recipient.email %></li><% } %>
-            </ul>
-            <% if (confirmation) { %>
-              <form method="post">
-                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                <input type="hidden" name="segmentId" value="<%= recipientReview.segment.id %>">
-                <input type="hidden" name="confirmation" value="<%= confirmation %>">
-                <button type="submit" name="action" value="confirm-broadcast" class="btn">Confirm and send to <%= recipientReview.recipients.length %> <%= recipientReview.recipients.length === 1 ? 'recipient' : 'recipients' %></button>
-              </form>
-            <% } %>
-          <% } else { %><p>This segment has no eligible recipients.</p><% } %>
+          <div class="newsletter-review">
+            <h3><%= recipientReview.segment.name %> · <%= recipientReview.recipients.length %> eligible <%= recipientReview.recipients.length === 1 ? 'recipient' : 'recipients' %></h3>
+            <% if (recipientReview.recipients.length) { %>
+              <ul class="newsletter-recipient-list">
+                <% for (const recipient of recipientReview.recipients) { %><li><%= recipient.email %></li><% } %>
+              </ul>
+              <% if (confirmation) { %>
+                <form method="post">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <input type="hidden" name="segmentId" value="<%= recipientReview.segment.id %>">
+                  <input type="hidden" name="confirmation" value="<%= confirmation %>">
+                  <button type="submit" name="action" value="confirm-broadcast" class="btn newsletter-primary">Confirm and send to <%= recipientReview.recipients.length %> <%= recipientReview.recipients.length === 1 ? 'recipient' : 'recipients' %></button>
+                </form>
+              <% } %>
+            <% } else { %><p>This segment has no eligible recipients.</p><% } %>
+          </div>
+        <% } %>
+        <% } else { %>
+          <p class="newsletter-help">Connect Resend to review and send to a segment.</p>
         <% } %>
       </section>
-    <% } %>
+    </div>
   </main>
 </body>
 </html>

@@ -125,3 +125,100 @@
 .editor-schedule-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; margin-top: .65rem; }
 .editor-schedule-controls label { flex-basis: 100%; }
 .editor-schedule-controls input { max-width: 100%; }
+
+/* Newsletter draft */
+.newsletter-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1rem, 2vw, 1.5rem);
+}
+.newsletter-panel {
+  min-width: 0;
+  padding: clamp(1rem, 2.25vw, 1.65rem);
+  border: 1px solid var(--studio-line);
+  border-radius: .8rem;
+  background: var(--studio-paper);
+}
+.newsletter-panel h2 {
+  margin: 0 0 1rem;
+  font: 500 1.65rem/1.2 var(--serif);
+}
+.newsletter-subject {
+  display: grid;
+  gap: .25rem;
+  margin-bottom: 1rem;
+}
+.newsletter-subject dt, .newsletter-segment-form label {
+  font-size: .85rem;
+  font-weight: 700;
+}
+.newsletter-subject dd { margin: 0; overflow-wrap: anywhere; }
+.newsletter-email-body {
+  padding: clamp(.85rem, 2vw, 1.35rem);
+  border: 1px solid var(--studio-line);
+  border-radius: .55rem;
+  background: var(--cream);
+  overflow-wrap: anywhere;
+}
+.newsletter-email-body h1 {
+  font-size: clamp(1.35rem, 2.2vw, 1.8rem);
+  margin-bottom: .65rem;
+}
+.newsletter-email-body p + p { margin-top: .65rem; }
+.newsletter-email-body a { text-decoration: underline; text-underline-offset: .15em; }
+.newsletter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  margin-top: 1rem;
+}
+.newsletter-help { margin-top: .55rem; font-size: .85rem; }
+.newsletter-segment-form { display: grid; gap: .55rem; }
+.newsletter-segment-form select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .5rem .7rem;
+  border: 1px solid var(--studio-line);
+  border-radius: .5rem;
+  background: var(--studio-paper);
+  color: inherit;
+  font: inherit;
+}
+.newsletter-panel .btn { min-height: 2.75rem; white-space: normal; }
+.newsletter-panel .btn:disabled { cursor: not-allowed; opacity: .55; }
+.newsletter-panel .btn:focus-visible,
+.newsletter-segment-form select:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 3px;
+}
+.newsletter-panel .newsletter-primary {
+  background: var(--forest);
+  border-color: var(--forest);
+  color: #fff;
+}
+.newsletter-panel .newsletter-primary:hover { background: var(--forest-raised); }
+.newsletter-review {
+  margin-top: 1.25rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--studio-line);
+}
+.newsletter-review h3 { margin-bottom: .65rem; font-size: 1rem; }
+.newsletter-recipient-list {
+  max-height: 14rem;
+  overflow: auto;
+  border: 1px solid var(--studio-line);
+  border-radius: .45rem;
+  list-style: none;
+  margin: 0 0 .85rem;
+  padding: 0;
+}
+.newsletter-recipient-list li { padding: .55rem .7rem; overflow-wrap: anywhere; }
+.newsletter-recipient-list li + li { border-top: 1px solid var(--studio-line); }
+@media (max-width: 960px) {
+  .newsletter-workspace { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .newsletter-actions { display: grid; }
+  .newsletter-review .btn { width: 100%; }
+}
