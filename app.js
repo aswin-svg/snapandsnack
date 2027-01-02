@@ -912,6 +912,14 @@ app.get('/archive', async (req, res) => {
   res.render('archive', { archive });
 });
 
+const newsletterResend = require('./newsletter-resend');
+
+function syncNewsletterInBackground() {
+  newsletterResend.syncSubscribers(newsletterSubscribers).catch(error => {
+    console.error('Newsletter segment sync failed:', error.message);
+  });
+}
+
 function sendNewsletterWelcome(email) {
   const from = process.env.NEWSLETTER_WELCOME_FROM?.trim();
   if (!process.env.RESEND_API_KEY || !from || /@resend\.dev\b/i.test(from)) return;
@@ -956,7 +964,10 @@ app.post('/newsletter', newsletterLimiter, csrfProtection, async (req, res) => {
         subscribed = true;
       }
     }
-    if (subscribed) sendNewsletterWelcome(email);
+    if (subscribed) {
+      syncNewsletterInBackground();
+      sendNewsletterWelcome(email);
+    }
     return respond(200, 'Thanks! You’re on the newsletter list.');
   } catch (err) {
     return respond(503, 'Subscription is temporarily unavailable. Please try again.');
@@ -1000,15 +1011,28 @@ async function renderNewsletterDraft(req, res) {
   const from = process.env.NEWSLETTER_WELCOME_FROM?.trim();
   const to = process.env.NOTIFICATION_TO?.trim();
   const canSend = Boolean(from && to && process.env.RESEND_API_KEY && isValidEmail(to));
+  const canSave = Boolean(from && newsletterResend.enabled);
+  let draftUrl = '';
   let message = '';
-  if (req.method === 'POST') {
+  if (req.method === 'POST' && req.body.action === 'save-resend') {
+    try {
+      if (!canSave) throw new Error('Resend draft settings are missing');
+      await newsletterResend.syncSubscribers(newsletterSubscribers);
+      const draftId = await newsletterResend.saveDraft({ postId: id, from, subject, html });
+      draftUrl = 'https://resend.com/broadcasts/' + encodeURIComponent(draftId) + '/editor';
+    } catch (error) {
+      console.error('Newsletter draft save failed:', error.message);
+      res.status(502);
+      message = 'Could not save the Resend draft. Check the configuration and try again.';
+    }
+  } else if (req.method === 'POST' && req.body.action === 'test') {
     const sent = canSend && await sendResendEmail({ from, to, subject: '[Test] ' + subject, html });
     if (sent) return res.redirect(303, req.path + '?test=accepted');
     res.status(502);
     message = canSend ? 'The test email could not be sent. Try again.' : 'Test email settings are missing.';
   }
   res.render('admin/newsletter-draft', {
-    subject, html, canSend, message,
+    subject, html: html + newsletterResend.unsubscribe, canSend, canSave, draftUrl, message,
     accepted: req.query.test === 'accepted'
   });
 }
@@ -1041,6 +1065,7 @@ app.post('/admin/newsletter/remove', requireLogin, async (req, res) => {
     removed = subscribers.length !== db.newsletter.length;
     if (removed) writeDB(db);
   }
+  if (removed) syncNewsletterInBackground();
   res.redirect(303, removed ? '/admin/newsletter?removed=1' : '/admin/newsletter');
 });
 

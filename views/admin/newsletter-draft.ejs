@@ -16,6 +16,7 @@
     </header>
     <p>This preview is generated from the published post. The test goes only to your configured notification inbox.</p>
     <% if (accepted) { %><p class="alert" role="status">Resend accepted your test email. Check your inbox for a subject starting with [Test].</p><% } %>
+    <% if (draftUrl) { %><p class="alert" role="status">Draft saved. <a href="<%= draftUrl %>">Open in Resend</a></p><% } %>
     <% if (message) { %><p class="alert" role="alert"><%= message %></p><% } %>
     <p><strong>Subject</strong> <%= subject %></p>
     <article class="stat-card" aria-label="Email preview">
@@ -23,7 +24,8 @@
     </article>
     <form method="post">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <p><button type="submit" class="btn" <%= canSend ? '' : 'disabled' %>>Send test to myself</button></p>
+      <p><button type="submit" name="action" value="save-resend" class="btn" <%= canSave ? '' : 'disabled' %>>Save draft in Resend</button></p>
+      <p><button type="submit" name="action" value="test" class="btn" <%= canSend ? '' : 'disabled' %>>Send test to myself</button></p>
     </form>
     <% if (!canSend) { %><p>Configure the welcome sender, notification inbox and Resend API key in Render to send a test.</p><% } %>
   </main>
