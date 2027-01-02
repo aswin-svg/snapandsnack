@@ -102,19 +102,15 @@ async function reviewSegment(id) {
 }
 
 async function sendReviewedBroadcast({ review, from, subject, html, reference }) {
-  // Keep later additions to the original segment out of the confirmed send.
-  // Segment membership does not change a contact's global unsubscribe status.
   const name = 'Admin broadcast ' + reference;
   const previous = (await list('/broadcasts')).find(broadcast => broadcast.name === name);
   if (previous) throw new Error('This confirmation already has a broadcast');
-  const snapshot = await request('POST', '/segments', { name: reviewSegmentPrefix + reference });
-  if (!validSegment(snapshot.id)) throw new Error('Resend returned an invalid snapshot segment');
-  for (const contact of review.recipients) {
-    await request('POST', '/contacts/' + encodeURIComponent(contact.id) + '/segments/' + snapshot.id);
-  }
+
+  const current = await reviewSegment(review.segment.id);
+  if (!current || JSON.stringify(current.recipients) !== JSON.stringify(review.recipients)) return null;
   const result = await request('POST', '/broadcasts', {
     name,
-    segment_id: snapshot.id, from, subject, html: html + unsubscribe, send: true
+    segment_id: current.segment.id, from, subject, html: html + unsubscribe, send: true
   });
   if (!result.id) throw new Error('Resend returned no broadcast ID');
   return result.id;

@@ -1064,8 +1064,14 @@ async function renderNewsletterDraft(req, res) {
               const broadcastId = await newsletterResend.sendReviewedBroadcast({
                 review: recipientReview, from, subject, html, reference
               });
-              broadcastUrl = 'https://resend.com/broadcasts/' + encodeURIComponent(broadcastId);
-              recipientReview = null;
+              if (broadcastId) {
+                broadcastUrl = 'https://resend.com/broadcasts/' + encodeURIComponent(broadcastId);
+                recipientReview = null;
+              } else {
+                res.status(409);
+                message = 'The recipient list changed before submission. Review it again before sending.';
+                recipientReview = null;
+              }
             } finally {
               setTimeout(() => activeNewsletterSends.delete(reference), 10 * 60 * 1000).unref();
             }
