@@ -986,6 +986,8 @@ app.get('/admin/newsletter', requireLogin, async (req, res) => {
   res.render('admin/newsletter', { subscribers: await newsletterSubscribers(), removed: req.query.removed === '1' });
 });
 
+const activeNewsletterSends = new Set();
+
 async function renderNewsletterDraft(req, res) {
   const id = Number(req.params.id);
   const post = USE_MONGO
@@ -1031,8 +1033,66 @@ async function renderNewsletterDraft(req, res) {
     res.status(502);
     message = canSend ? 'The test email could not be sent. Try again.' : 'Test email settings are missing.';
   }
+
+  let segments = [];
+  let recipientReview = null;
+  let confirmation = '';
+  let broadcastUrl = '';
+  if (canSave) {
+    try {
+      const action = req.method === 'POST' && req.body.action;
+      if (action === 'review-segment' || action === 'confirm-broadcast') {
+        // A fresh read is required before both review and dispatch.
+        await newsletterResend.syncSubscribers(newsletterSubscribers);
+        recipientReview = await newsletterResend.reviewSegment(req.body.segmentId);
+        if (!recipientReview) {
+          res.status(400);
+          message = 'Choose an available Resend segment.';
+        } else {
+          const digest = crypto.createHash('sha256').update(JSON.stringify([
+            id, from, subject, html, recipientReview.segment.id, recipientReview.recipients
+          ])).digest('hex');
+          const previous = req.session.newsletterReview;
+          if (action === 'confirm-broadcast' && previous && previous.token === req.body.confirmation &&
+              previous.digest === digest && previous.expires > Date.now() && recipientReview.recipients.length) {
+            const reference = previous.token;
+            if (activeNewsletterSends.has(reference)) return res.status(409).send('This broadcast is already being submitted.');
+            activeNewsletterSends.add(reference);
+            delete req.session.newsletterReview;
+            try {
+              await new Promise((resolve, reject) => req.session.save(error => error ? reject(error) : resolve()));
+              const broadcastId = await newsletterResend.sendReviewedBroadcast({
+                review: recipientReview, from, subject, html, reference
+              });
+              broadcastUrl = 'https://resend.com/broadcasts/' + encodeURIComponent(broadcastId);
+              recipientReview = null;
+            } finally {
+              setTimeout(() => activeNewsletterSends.delete(reference), 10 * 60 * 1000).unref();
+            }
+          } else {
+            if (action === 'confirm-broadcast') {
+              res.status(409);
+              message = 'The review expired or the content or recipients changed. Review the current list before confirming.';
+            }
+            if (recipientReview.recipients.length) {
+              confirmation = crypto.randomBytes(16).toString('hex');
+              req.session.newsletterReview = { token: confirmation, digest, expires: Date.now() + 10 * 60 * 1000 };
+            }
+          }
+        }
+      }
+      if (!broadcastUrl) segments = await newsletterResend.listSendSegments();
+    } catch (error) {
+      console.error('Newsletter recipient workflow failed:', error.message);
+      res.status(502);
+      message = req.body?.action === 'confirm-broadcast'
+        ? 'Could not verify the send result. Check Resend Broadcasts before trying again.'
+        : 'Could not load the Resend recipient list. Try again.';
+    }
+  }
   res.render('admin/newsletter-draft', {
     subject, html: html + newsletterResend.unsubscribe, canSend, canSave, draftUrl, message,
+    segments, recipientReview, confirmation, broadcastUrl,
     accepted: req.query.test === 'accepted'
   });
 }
